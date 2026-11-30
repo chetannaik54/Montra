@@ -52,7 +52,7 @@ enum AppBootstrap {
             if uiTesting && !args.contains("-ShowOnboarding") { settings.hasCompletedOnboarding = true; try store.save() }
             #endif
             if let report = try? IntegrityService.check(context: store.context), report.contains(where: \.isRepairable) {
-                try? IntegrityService.repair(context: store.context)
+                _ = try? IntegrityService.repair(context: store.context)
             }
             _ = try? RecurringService.processDue(context: store.context)
             let lock = AppLockService(store: uiTesting ? InMemorySecureStore() : KeychainService(), forceDisabled: uiTesting)

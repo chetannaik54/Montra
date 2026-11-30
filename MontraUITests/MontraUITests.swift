@@ -12,7 +12,7 @@ final class MontraUITests: XCTestCase {
 
     /// Rows use combined accessibility elements, so match on label substring.
     private func element(containing text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
 
     private func tapTab(_ name: String) { app.tabBars.buttons[name].tap() }
