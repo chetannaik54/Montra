@@ -200,6 +200,7 @@ enum BackupService {
             if let settings = try context.fetch(FetchDescriptor<FinancialSettings>()).first {
                 settings.currencyCode = payload.currencyCode
                 settings.defaultsSeeded = true
+                settings.hasCompletedOnboarding = true
             }
             try context.save()
         } catch {

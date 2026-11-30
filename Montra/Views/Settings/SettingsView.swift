@@ -32,10 +32,7 @@ struct SettingsView: View {
         _vm = State(initialValue: SettingsViewModel(store: env.store))
     }
 
-    private var currencies: [String] {
-        let common = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "JPY", "CHF", "SGD", "AED"]
-        return common.contains(vm.currencyCode) ? common : [vm.currencyCode] + common
-    }
+    private var currencies: [String] { CurrencyOptions.list(including: vm.currencyCode) }
 
     var body: some View {
         Form {
@@ -127,7 +124,7 @@ struct SettingsView: View {
             }
         } message: { Text("This replaces ALL current accounts, transactions, categories and budgets.") }
         .confirmationDialog("Erase all data?", isPresented: $confirmErase, titleVisibility: .visible) {
-            Button("Erase Everything", role: .destructive) { vm.eraseAll() }
+            Button("Erase Everything", role: .destructive) { vm.eraseAll(); env.refreshOnboarding() }
         } message: { Text("This cannot be undone. Create a backup first if unsure.") }
     }
 }

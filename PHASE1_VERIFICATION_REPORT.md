@@ -34,11 +34,11 @@ Legend: ✅ executed and passed · ❌ executed and failed · ⏳ not executed �
 | 8 | `MontraApp` | `-UITesting` launch flag (disables lock, in-memory store) was reachable in release builds | wrapped in `#if DEBUG` |
 
 ## 2. Unit test result
-55 unit tests are written across 7 files (FinanceCalculator 16, Backup 8, ViewModels 10, Models 7, Money 7, Integrity 4, Security 3).
+62 unit tests are written across 8 files (FinanceCalculator 16, ViewModels 10, Backup 8, Models 7, Money 7, Onboarding 7, Integrity 4, Security 3).
 **Executed: 0. Passed: 0. Failed: 0. Result: ⏳ NOT RUN.**
 
 ## 3. UI test result
-7 UI tests written (empty dashboard, account→expense flow, invalid amount alert, budget, category, settings, reports).
+9 UI tests written (2 onboarding, empty dashboard, account→expense flow, invalid amount alert, budget, category, settings, reports).
 **Executed: 0. Result: ⏳ NOT RUN.** Element lookups (labels of combined accessibility elements, `collectionViews["transactionList"]`) are the most likely to need adjustment.
 
 ## 4. Security test result
@@ -62,7 +62,7 @@ category totals/sort, budget status thresholds, remaining/over budget, zero limi
 **Executed: 0. Result: ⏳ NOT RUN.** Expected values were derived by hand and may themselves contain mistakes until run.
 
 ## 6. Physical device (iPhone 15) result
-All items ⏳ NOT TESTED: launch, onboarding (Phase 1 has an empty-state prompt, no separate onboarding flow), dashboard, account creation,
+All items ⏳ NOT TESTED: launch, onboarding (new flow), dashboard, account creation,
 expense/income/transfer entry, budget creation, reports, Face ID, airplane mode, backup & restore, accessibility, upgrade-without-data-loss.
 
 ## 7. Known defects / risks (suspected, unconfirmed)
@@ -71,7 +71,7 @@ expense/income/transfer entry, budget creation, reports, Face ID, airplane mode,
 3. Test-only: UI-test selectors may not match SwiftUI's accessibility tree.
 4. `Account.creditCard` cascade and Phase 2 models are untested against real stores.
 5. Migration is untested: only V1 exists, so `stages` is empty; a real V1→V2 test cannot be written until V2 exists. "Snapshot on build change" depends on `CFBundleVersion` changing.
-6. No separate onboarding screen exists (requested in Step 7 list).
+6. Onboarding implemented after this audit; compile/tests not run. Adds `FinancialSettings.hasCompletedOnboarding` (schema V1 never shipped, so no migration needed).
 7. Single-currency only; fetch-all-then-filter performance unmeasured.
 8. No test exercises `StoreBootstrap` on disk (restart persistence, snapshot creation, recovery screen) — those need on-device/simulator tests not yet written.
 
@@ -81,7 +81,7 @@ expense/income/transfer entry, budget creation, reports, Face ID, airplane mode,
 3. Fix test failures; re-run the **complete** suite (unit + UI).
 4. Add missing tests: on-disk persistence/restart, snapshot creation, recovery view, mid-restore failure rollback.
 5. iPhone 15 manual pass (see `DEVELOPMENT_CHECKLIST.md`).
-6. Decide whether a dedicated onboarding flow is required for Phase 1 acceptance.
+6. ~~Onboarding flow~~ — implemented (unverified): welcome → currency → optional app lock → optional first account.
 7. Only after all of the above: unblock Phase 2.
 
 ## Phase 1 acceptance criteria (all must be ✅ before Phase 2)

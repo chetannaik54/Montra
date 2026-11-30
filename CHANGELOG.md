@@ -22,6 +22,11 @@ All notable changes to Montra. Format: [Keep a Changelog](https://keepachangelog
 - Light/dark mode, Dynamic Type, VoiceOver labels for rows and charts.
 - Unit tests (calculations, parsing, models/delete rules, view models, integrity, backup, security) and UI tests.
 
+### Added (onboarding)
+- First-run onboarding: welcome → currency → optional Face ID lock → optional first account (skippable).
+  Completion stored in `FinancialSettings.hasCompletedOnboarding`; shown again after "Erase All Data";
+  skipped after a backup restore. Unit tests + 2 UI tests (`-ShowOnboarding` DEBUG launch flag). Not yet compiled/run.
+
 ### Fixed (stabilization audit, static review only)
 - PBKDF2 overlapping-access and Int32/Int comparison compile errors; nonexistent `ModelContext.reset()` in a test.
 - Renamed duplicate `Rows.swift` files; locale-safe `Money.canonicalString`; CloudKit explicitly disabled;

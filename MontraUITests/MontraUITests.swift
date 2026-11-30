@@ -93,4 +93,36 @@ final class MontraUITests: XCTestCase {
         tapTab("Reports")
         XCTAssertTrue(app.staticTexts["Spending by Category"].waitForExistence(timeout: 3))
     }
+
+    // MARK: Onboarding (relaunches with -ShowOnboarding)
+
+    private func launchOnboarding() {
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-ShowOnboarding"]
+        app.launch()
+    }
+
+    func testOnboardingCreatesFirstAccount() {
+        launchOnboarding()
+        XCTAssertTrue(app.buttons["onboardingNext"].waitForExistence(timeout: 3))
+        app.buttons["onboardingNext"].tap()                       // welcome -> currency
+        app.buttons["currency-EUR"].tap()
+        app.buttons["onboardingNext"].tap()                       // -> security
+        app.buttons["onboardingNext"].tap()                       // "Not Now" -> account
+        let name = app.textFields["onboardingAccountName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText("Checking")
+        app.buttons["onboardingFinish"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Dashboard"].waitForExistence(timeout: 3))
+        XCTAssertTrue(element(containing: "Checking").waitForExistence(timeout: 3))
+    }
+
+    func testOnboardingCanBeSkipped() {
+        launchOnboarding()
+        for _ in 0..<3 { app.buttons["onboardingNext"].tap() }
+        app.buttons["onboardingFinish"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Dashboard"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["emptyAddAccountButton"].waitForExistence(timeout: 3))
+    }
 }

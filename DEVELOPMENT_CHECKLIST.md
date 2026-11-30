@@ -27,6 +27,7 @@ Legend: [x] written · [v] verified on Xcode/simulator · [d] verified on physic
 | Transactions (incl. transfers) | [x] | [x] | [x] | [ ] |
 | Categories/Subcategories | [x] | [x] | [x] | [ ] |
 | Budgets | [x] | [x] | [x] | [ ] |
+| Onboarding | [x] | [x] | [x] | [ ] |
 | Dashboard | [x] | [x] | [x] | [ ] |
 | Reports (Charts) | [x] | [x] | [x] | [ ] |
 | Face ID app lock | [x] | [x] | manual | [ ] |

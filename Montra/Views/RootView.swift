@@ -6,6 +6,9 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
+            if env.needsOnboarding {
+                OnboardingView(env: env)
+            } else {
             TabView {
                 DashboardView(env: env)
                     .tabItem { Label("Dashboard", systemImage: "square.grid.2x2.fill") }
@@ -19,6 +22,7 @@ struct RootView: View {
                     .tabItem { Label("More", systemImage: "ellipsis.circle.fill") }
             }
             .accessibilityHidden(env.lock.isLocked)
+            }
 
             if env.lock.isLocked {
                 LockView(lock: env.lock)

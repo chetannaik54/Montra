@@ -6,6 +6,7 @@ import SwiftData
 final class FinancialSettings {
     var currencyCode: String
     var defaultsSeeded: Bool
+    var hasCompletedOnboarding: Bool = false
     var dataVersion: Int
     var lastBackupDate: Date?
     var lastIntegrityCheck: Date?

@@ -6,7 +6,22 @@ import SwiftData
 final class AppEnvironment {
     let store: DataStore
     let lock: AppLockService
-    init(store: DataStore, lock: AppLockService) { self.store = store; self.lock = lock }
+    private(set) var needsOnboarding: Bool
+
+    init(store: DataStore, lock: AppLockService) {
+        self.store = store
+        self.lock = lock
+        self.needsOnboarding = !store.settings().hasCompletedOnboarding
+    }
+
+    func completeOnboarding() {
+        store.settings().hasCompletedOnboarding = true
+        try? store.save()
+        needsOnboarding = false
+    }
+
+    /// Call after operations that replace settings (erase all).
+    func refreshOnboarding() { needsOnboarding = !store.settings().hasCompletedOnboarding }
 }
 
 enum AppBootstrap {
@@ -24,7 +39,11 @@ enum AppBootstrap {
         do {
             let container = try StoreBootstrap.makeContainer(inMemory: uiTesting)
             let store = DataStore(container: container)
-            try store.bootstrap()
+            let settings = try store.bootstrap()
+            #if DEBUG
+            // UI tests skip onboarding unless they ask for it with -ShowOnboarding.
+            if uiTesting && !args.contains("-ShowOnboarding") { settings.hasCompletedOnboarding = true; try store.save() }
+            #endif
             if let report = try? IntegrityService.check(context: store.context), report.contains(where: \.isRepairable) {
                 try? IntegrityService.repair(context: store.context)
             }
