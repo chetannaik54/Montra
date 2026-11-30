@@ -1,92 +1,83 @@
-# Phase 1 Verification Report
+# Montra Verification Report (Phases 1–3)
 
-**Overall status: NOT VERIFIED. Phase 2 remains BLOCKED.**
+**Status: BUILT AND AUTOMATED-TESTED ON A MACOS CI SIMULATOR. NOT TESTED ON A PHYSICAL iPHONE.**
 
-This report was produced in a Linux container with no Swift toolchain, no Xcode, no simulator, no iPhone,
-and no attached Mac (`list_computer_folders` returned no machines; swift.org downloads are blocked by the
-sandbox proxy). Therefore **no build, test or device step has been executed.** Every "Not executed" below
-means exactly that; nothing here is a pass.
-
-Legend: ✅ executed and passed · ❌ executed and failed · ⏳ not executed · 🔎 static review only (reading code, not running it)
+Evidence: GitHub Actions run `46517269658` on commit `d065c70` (macOS 15 runner, Xcode 16.4, iPhone 16 Pro simulator, iOS 17 deployment target).
+Nothing below is claimed beyond what that run (and the earlier runs noted) executed.
+Legend: ✅ executed and passed · ⏳ not executed · 🔎 reviewed by reading code only · ⚠️ partial
 
 ## 1. Build result
 | Item | Result |
 |---|---|
-| `project.yml` is valid YAML; defines 3 targets (Montra, MontraTests, MontraUITests), iOS 17.0 | 🔎 parsed with PyYAML only |
-| `xcodegen generate` | ⏳ |
-| Source file references | 🔎 all sources live under XcodeGen-globbed folders; duplicate basename `Rows.swift` renamed (`RowModels.swift`, `RowViews.swift`) to avoid a Swift "filename used twice" error |
-| Compile (Xcode 16 / iOS 17 target) | ⏳ |
-| Swift concurrency warnings | ⏳ (project uses Swift 5 language mode; `@MainActor` on stores/VMs; static mutable vars `versionIdentifier`, `BackupService.rounds` may warn under Swift 6 toolchains) |
-| SwiftData compatibility | ⏳ (relationships, inverses and delete rules reviewed 🔎) |
-| Swift Charts (`SectorMark` iOS 17, `BarMark.position(by:)`) | ⏳ |
-| iOS 18 API compatibility | ⏳ (no iOS 18-only APIs used; deployment target 17.0) |
+| `xcodegen generate` | ✅ |
+| Compile app + test targets, 0 errors | ✅ (`BUILD_EXIT=0`) |
+| Compiler warnings in app code | ✅ 0 (one `try?` warning was fixed; remaining output is an Xcode tooling notice about AppIntents) |
+| SwiftData schema loads, migration plan constructs | ✅ (every test builds a container with `MontraMigrationPlan`) |
+| Swift Charts (donut, bars, line/area, rule mark) | ✅ compiles; ⏳ visual check on device |
+| iOS 18 SDK compatibility | ✅ built with the iOS 18 SDK (Xcode 16.4). Found and fixed two real clashes: `DataStore` (now `MontraStore`) and `Category` in tests |
+| Concurrency | ✅ Swift 5 mode, no concurrency warnings. Swift 6 language mode not attempted |
 
-### Defects found by static review and fixed (unverified by compiler)
-| # | File | Defect | Fix |
-|---|---|---|---|
-| 1 | `BackupService.deriveKey` | Overlapping access: `&derived` and `derived.count` in one call (compile error) | `let keyLength = 32` |
-| 2 | `BackupService.deriveKey` | `Int32` status compared with `kCCSuccess` (`Int`) (compile error) | `Int32(kCCSuccess)` |
-| 3 | `ModelRelationshipTests` | `ModelContext.reset()` does not exist (compile error) | read via a fresh `ModelContext(container)` |
-| 4 | `RowModels.swift` | Set literal inference in `Optional.map` | explicit `Set([$0.id])` |
-| 5 | Duplicate file names | `Rows.swift` ×2 | renamed |
-| 6 | `Money.canonicalString` | relied on `NSDecimalNumber.descriptionWithLocale(Locale)` bridging | uses `Decimal.description` (always POSIX) |
-| 7 | `StoreBootstrap` | CloudKit not explicitly disabled | `cloudKitDatabase: .none` on both configurations |
-| 8 | `MontraApp` | `-UITesting` launch flag (disables lock, in-memory store) was reachable in release builds | wrapped in `#if DEBUG` |
+Real defects found by building/testing (all fixed): batch-delete failed on mandatory inverses in *Erase All* and *Restore* (now per-object deletes); `%` mistaken for an amount by the NL parser; PBKDF2 compile errors; `DataStore` name clash; MainActor isolation of helper functions.
 
-## 2. Unit test result
-62 unit tests are written across 8 files (FinanceCalculator 16, ViewModels 10, Backup 8, Models 7, Money 7, Onboarding 7, Integrity 4, Security 3).
-**Executed: 0. Passed: 0. Failed: 0. Result: ⏳ NOT RUN.**
+## 2. Unit test result — ✅ 128 executed, 127 passed, 0 failed, 1 skipped
+Skipped: `SecurityTests.testRealKeychainRoundTrip` — the CI build is unsigned, so the Keychain returns -34018 (missing entitlement). **The real Keychain path is therefore untested.** The lock logic is tested against an in-memory store.
 
-## 3. UI test result
-9 UI tests written (2 onboarding, empty dashboard, account→expense flow, invalid amount alert, budget, category, settings, reports).
-**Executed: 0. Result: ⏳ NOT RUN.** Element lookups (labels of combined accessibility elements, `collectionViews["transactionList"]`) are the most likely to need adjustment.
+Areas covered: money parsing/rounding, calculators, models and delete rules, view models, integrity, backup/restore, onboarding, recurring engine, loans/EMI, subscriptions, cards, goals, net worth, CSV/PDF, reminder planning (fake notification center), spending analysis, forecast, portfolio, health score, NL parser, intelligence service.
+
+## 3. UI test result — ✅ 15 executed, 15 passed, 0 failed
+Onboarding (2 flows), account → expense, invalid-amount alert, budget, category, settings, reports, savings goal, subscription, loan + EMI schedule, quick-add, insights + forecast screens, CSV export. Simulator only.
 
 ## 4. Security test result
-| Check | Status |
+| Check | Result |
 |---|---|
-| Keychain round-trip / lock flag in Keychain (`SecurityTests`) | ⏳ test written, not run |
-| Face ID prompt, passcode fallback (`.deviceOwnerAuthentication`) | 🔎 code review; ⏳ needs device |
-| Privacy shield in app switcher | 🔎 code review; ⏳ needs device |
-| File protection `.complete` on store directory | 🔎 code review; ⏳ must be confirmed on device (inheritance by SQLite files unverified) |
-| Backup ciphertext contains no plaintext (`testBackupIsEncryptedNotPlaintext`) | ⏳ |
-| Wrong passphrase / tampered file / not-a-backup / future format | ⏳ tests written |
-| Restore rollback & validation-before-delete | ⏳ tests written (`testInconsistentPayloadRejectedBeforeAnyDeletion`, `testWrongPassphrase...`); a failure *after* deletion starts is covered only by `rollback()` in code, not by a test |
-| No sensitive data logged | 🔎 grep for `print/NSLog/os_log/Logger/dump` over `Montra/` and tests: no matches |
-| No network code | 🔎 grep: no `URLSession`/networking; CloudKit explicitly off |
+| Backup is ciphertext (no plaintext names/amounts) | ✅ |
+| Wrong / empty passphrase rejected, data untouched | ✅ |
+| Tampered / corrupted / non-backup / future-format files rejected | ✅ |
+| Inconsistent backup rejected before anything is deleted | ✅ |
+| Restore atomicity on mid-way failure (`rollback()` path) | ⚠️ code path exists; no test forces a failure after deletion starts |
+| CSV formula-injection protection | ✅ |
+| App-lock state logic | ✅ (in-memory store) |
+| Real Keychain read/write | ⏳ skipped in CI (unsigned) — needs a signed device build |
+| Face ID prompt, passcode fallback, privacy shield, lock-on-background | ⏳ device only (🔎 code reviewed) |
+| `.complete` file protection on the store | ⏳ device only |
+| Sensitive data not logged | 🔎 no `print/NSLog/os_log/Logger` anywhere in the source |
+| No network / cloud | 🔎 no networking code; CloudKit explicitly disabled |
+| `-UITesting` bypass not in release builds | 🔎 `#if DEBUG` |
 
-## 5. Financial calculation test result
-Tests written for: income, expense, balances, transfers (money conserved), negative opening balance, 1000×0.10 no drift,
-date boundaries (half-open intervals, leap-year February, week start, year boundary), monthly series, savings rate,
-category totals/sort, budget status thresholds, remaining/over budget, zero limit, zero/negative/3-decimal input rejection.
-`Double` is used only in `Money.double` for chart geometry and the progress-bar fraction (display only).
-**Executed: 0. Result: ⏳ NOT RUN.** Expected values were derived by hand and may themselves contain mistakes until run.
+## 5. Financial calculation test result — ✅ all passed
+Income, expense, balances, transfers (money conserved), negative opening balances, 1000×0.10 without drift, date boundaries (half-open, leap February, week start, year boundary, month-end anchors), monthly series, savings rate, category totals, budget utilisation/remaining/over-budget/zero limit, EMI against a known value (100,000 @ 12% / 12 months = 8,884.88), amortisation principal summing exactly, interest rounding, card utilisation, subscription equivalents, goal progress & rounding-up monthly saving, net worth, forecast arithmetic, portfolio returns, health score. Zero/negative/over-precision input rejected. `Double` is used only for chart geometry and progress bars.
 
-## 6. Physical device (iPhone 15) result
-All items ⏳ NOT TESTED: launch, onboarding (new flow), dashboard, account creation,
-expense/income/transfer entry, budget creation, reports, Face ID, airplane mode, backup & restore, accessibility, upgrade-without-data-loss.
+## 6. Physical device (iPhone 15) result — ⏳ NOT TESTED
+Launch, onboarding, dashboard, entry flows, Face ID, airplane mode, backup & restore with real files, accessibility (VoiceOver, Dynamic Type), notification delivery, app upgrade without data loss. No iPhone or Mac was available. Simulator UI tests do not substitute for these.
 
-## 7. Known defects / risks (suspected, unconfirmed)
-1. Code has never been compiled; further compile errors are likely.
-2. `@Observable` classes with `didSet` observers and `@State` view-model creation in `init` — verify behaviour.
-3. Test-only: UI-test selectors may not match SwiftUI's accessibility tree.
-4. `Account.creditCard` cascade and Phase 2 models are untested against real stores.
-5. Migration is untested: only V1 exists, so `stages` is empty; a real V1→V2 test cannot be written until V2 exists. "Snapshot on build change" depends on `CFBundleVersion` changing.
-6. Onboarding implemented after this audit; compile/tests not run. Adds `FinancialSettings.hasCompletedOnboarding` (schema V1 never shipped, so no migration needed).
-7. Single-currency only; fetch-all-then-filter performance unmeasured.
-8. No test exercises `StoreBootstrap` on disk (restart persistence, snapshot creation, recovery screen) — those need on-device/simulator tests not yet written.
+## 7. Phase status
+| Phase | Scope | Automated (simulator) | Device |
+|---|---|---|---|
+| 1 | Dashboard, accounts, transactions, categories, budgets, reports, onboarding, Face ID lock, backup/restore | ✅ | ⏳ |
+| 2 | Recurring, subscriptions, EMI/loans, credit cards, goals, net worth, reminders, CSV/PDF export, backup v2 | ✅ | ⏳ |
+| 3 | Spending analysis, natural-language entry, cash-flow forecast, investments, financial health | ✅ | ⏳ |
 
-## 8. Remaining work (in order)
-1. On a Mac: `./scripts/verify.sh` → send `build/verify/summary.txt` + `errors.txt` (or the Xcode errors).
-2. Fix compile errors; re-run until build is green.
-3. Fix test failures; re-run the **complete** suite (unit + UI).
-4. Add missing tests: on-disk persistence/restart, snapshot creation, recovery view, mid-restore failure rollback.
-5. iPhone 15 manual pass (see `DEVELOPMENT_CHECKLIST.md`).
-6. ~~Onboarding flow~~ — implemented (unverified): welcome → currency → optional app lock → optional first account.
-7. Only after all of the above: unblock Phase 2.
+## 8. Known defects, gaps and honest limitations
+1. **No device validation** (see §6). Phase 1 acceptance (“tested on iPhone 15, airplane mode, Face ID, upgrade”) is **not** satisfied.
+2. **“On-device AI”** is deterministic rules and statistics (regex/date parsing, medians, linear scoring). Apple Intelligence / Foundation Models are **not** used; they could not be built or tested here.
+3. **Migrations:** only schema V1 exists, so a real V1→V2 migration has never run. The Phase 2/3 fields were added to V1 before any release. Snapshot-on-build-change, on-disk persistence across restart, and the recovery screen have **no automated test** (all tests use in-memory stores).
+4. **Local notifications:** planning logic is tested; actual scheduling/delivery via `UNUserNotificationCenter` is untested.
+5. **Keychain** real implementation untested (see §4).
+6. Single currency per install; no FX.
+7. Screens fetch all rows and filter in memory; no performance test with large data (e.g. 20k transactions).
+8. Credit-card model is simple: balance owed comes from the linked account; no statement-cycle accounting, minimum due, or interest accrual.
+9. Forecast is an estimate (recent discretionary spending + scheduled items); it ignores irregular income and non-liquid accounts.
+10. NL parser handles English phrases only; ambiguous input falls back to defaults and shows a confidence value.
+11. No Swift 6 strict-concurrency pass; no accessibility audit tooling (Accessibility Inspector) run; labels were added by hand.
+12. Backup passphrase cannot be recovered; backups are files the user must store.
 
-## Phase 1 acceptance criteria (all must be ✅ before Phase 2)
-- [ ] Clean build, zero errors
-- [ ] 100% of unit tests pass
-- [ ] 100% of UI tests pass
-- [ ] Security checklist verified on device
-- [ ] Airplane-mode, backup/restore and upgrade tests pass on iPhone 15
+## 9. Remaining work to accept Phase 1–3
+1. Install a signed build on an iPhone 15 (needs a Mac with Xcode, or a cloud CI that signs and distributes via TestFlight / Apple Developer account) and run the device checklist in `DEVELOPMENT_CHECKLIST.md`.
+2. Add on-disk store tests (restart persistence, snapshot creation, recovery view) and a forced-failure restore rollback test.
+3. Run the real Keychain test on a signed build.
+4. Add a V1→V2 migration test when the first schema change ships (and freeze V1 types).
+5. VoiceOver / Dynamic Type (AX5) / dark-mode pass on device; fix layout issues found.
+6. Performance test with large datasets.
+
+## How to reproduce
+`./scripts/verify.sh` on a Mac, or push to a `claude/**` branch to run the `verify` GitHub Actions workflow (macOS runner).

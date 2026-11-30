@@ -2,7 +2,27 @@
 
 All notable changes to Montra. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
-## [Unreleased] — Phase 1: Core Money Management
+## [Unreleased]
+
+### Phase 3 — Financial Intelligence (on-device, rule/statistics based)
+- Spending analysis (month-over-month category change, unusual expenses, top payees, recurring-bill detection).
+- Natural-language Quick Add ("spent 12.50 on coffee at Starbucks yesterday"), validated through the normal form path.
+- Cash-flow forecast (30/60/90 days) from recent spending + recurring items, subscriptions and EMIs.
+- Investment tracking (gain/loss, return, allocation) and Financial Health Score with explainable components and insights.
+
+### Phase 2 — Advanced Financial Management
+- Recurring transactions (automatic catch-up posting), subscriptions (monthly/annual totals, mark paid), loans with EMI
+  amortisation schedule (exact principal clearance), credit cards (utilisation, statement/due dates), savings goals,
+  net worth (accounts + assets − liabilities − loans), local reminders, injection-safe CSV and PDF export,
+  backup format v2 (still restores v1 files).
+
+### Verification
+- CI (GitHub Actions, macOS, Xcode 16.4, iPhone simulator): build OK; 128 unit tests (127 pass, 1 skipped) and 15 UI tests pass.
+- Fixed by testing: batch delete failed on mandatory inverses (Erase All / Restore); `DataStore`/`Category` name clashes
+  with Apple frameworks; NL parser read "10%" as an amount; MainActor isolation.
+- NOT verified on a physical iPhone.
+
+## Phase 1: Core Money Management
 
 ### Added
 - Project scaffold (XcodeGen `project.yml`): SwiftUI, MVVM, iOS 17+, SwiftData, no third-party dependencies.

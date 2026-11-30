@@ -23,4 +23,6 @@ See `DEVELOPMENT_CHECKLIST.md` and `CHANGELOG.md`.
 ```bash
 ./scripts/verify.sh      # xcodegen + build + unit & UI tests; logs in build/verify/
 ```
-Status: **Phase 1 unverified; Phase 2 blocked.** See `PHASE1_VERIFICATION_REPORT.md`.
+Status: Phases 1–3 implemented and passing automated tests on a macOS CI simulator (128 unit + 15 UI). **Not yet tested on a physical iPhone.** See `PHASE1_VERIFICATION_REPORT.md`.
+
+Push to a `claude/**` branch to run the `verify` workflow (macOS runner), or run `./scripts/verify.sh` on a Mac.

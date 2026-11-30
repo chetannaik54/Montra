@@ -1,57 +1,53 @@
 # Montra Development Checklist
 
-Legend: [x] written · [v] verified on Xcode/simulator · [d] verified on physical iPhone 15
+Legend: [x] done · [s] verified by automated tests on a macOS CI simulator · [d] verified on a physical iPhone · [ ] not done
 
-> **Phase 2 is BLOCKED** until `PHASE1_VERIFICATION_REPORT.md` acceptance criteria are all checked.
-> Run `./scripts/verify.sh` on a Mac to produce build/test evidence.
-
-> **Status honesty:** Phase 1 code and tests were authored in a Linux container with no Swift
-> toolchain. Nothing is marked `[v]` or `[d]` yet. First action on a Mac: build, run tests, fix compile errors.
+Latest evidence: CI run 46517269658 — build OK, 128 unit tests (127 pass, 1 skipped: real Keychain on unsigned build), 15 UI tests pass.
+**Nothing has been verified on a physical iPhone.** See `PHASE1_VERIFICATION_REPORT.md`.
 
 ## Architecture rules
-- [x] Swift + SwiftUI only, MVVM (`@Observable` view models, `MontraStore` persistence boundary)
-- [x] SwiftData local storage; Keychain for sensitive flags; Swift Charts; LocalAuthentication
-- [x] No backend / REST / cloud / registration / third-party SDKs (no network code exists)
-- [x] All money is `Decimal` (Double only for chart geometry)
-- [x] 14 models with relationships and delete rules
-- [x] Versioned schema + `SchemaMigrationPlan`; pre-launch store snapshots
-- [x] Integrity safeguards: validators, `IntegrityService`, restore validation, no auto-wipe
+- [s] Swift + SwiftUI, MVVM (`@Observable` view models, `MontraStore` persistence boundary)
+- [s] SwiftData local storage · Keychain flag (real Keychain untested) · Swift Charts · LocalAuthentication (device-only)
+- [x] No backend / REST / cloud / registration / third-party SDKs (no network code, CloudKit disabled)
+- [s] All money is `Decimal`
+- [s] 14 models with relationships and delete rules (cascade/nullify tested)
+- [x] Versioned schema + migration plan; pre-launch snapshots (snapshot logic untested)
+- [s] Integrity: validators, `IntegrityService`, restore validation; [ ] no destructive auto-reset (code review only)
 
-## Phase 1 modules
-| Module | Written | Unit tests | UI test | Verified |
-|---|---|---|---|---|
-| Money parsing/formatting | [x] | [x] | – | [ ] |
-| FinanceCalculator | [x] | [x] | – | [ ] |
-| Models & delete rules | [x] | [x] | – | [ ] |
-| Accounts | [x] | [x] | [x] | [ ] |
-| Transactions (incl. transfers) | [x] | [x] | [x] | [ ] |
-| Categories/Subcategories | [x] | [x] | [x] | [ ] |
-| Budgets | [x] | [x] | [x] | [ ] |
-| Onboarding | [x] | [x] | [x] | [ ] |
-| Dashboard | [x] | [x] | [x] | [ ] |
-| Reports (Charts) | [x] | [x] | [x] | [ ] |
-| Face ID app lock | [x] | [x] | manual | [ ] |
-| Backup / Restore | [x] | [x] | manual | [ ] |
-| Integrity check/repair | [x] | [x] | – | [ ] |
-| Light/Dark, Dynamic Type, VoiceOver | [x] | – | – | [ ] |
+## Phase 1
+| Module | Status |
+|---|---|
+| Onboarding, Dashboard, Accounts, Transactions (incl. transfers), Categories/Subcategories, Budgets, Reports | [s] |
+| Face ID / passcode lock, privacy shield | [x] code; [ ] device |
+| Encrypted backup & restore | [s]; [ ] real file round trip on device |
+| Light/Dark, Dynamic Type, VoiceOver labels | [x] code; [ ] device audit |
+| Airplane mode | [x] no network code; [ ] device check |
+| Upgrade without data loss | [ ] |
 
-## Verification to do before Phase 2 (on a Mac)
-1. `brew install xcodegen && xcodegen generate && open Montra.xcodeproj`
-2. Build; fix any compile errors (code has never been compiled).
-3. Run `MontraTests` — all green; review coverage of `Core/` and `Services/`.
-4. Run `MontraUITests` on an iPhone 15 simulator.
-5. On a physical iPhone 15: set your Team, install, then check
-   - [ ] Face ID prompt, lock on background, privacy shield in app switcher, passcode fallback
-   - [ ] Airplane mode: every screen works; create/edit/delete data
-   - [ ] Backup → delete app → reinstall → restore; balances identical
-   - [ ] Dark mode, largest Dynamic Type (AX5), VoiceOver pass over each tab
-   - [ ] Upgrade test: install build N, add data, install build N+1 over it; data intact, snapshot created
-6. Performance smoke: import ~20k transactions; dashboard load time acceptable (all fetches are in-memory today).
+## Phase 2
+| Module | Status |
+|---|---|
+| Recurring transactions (catch-up, idempotent, month-end anchoring) | [s] |
+| Subscriptions, Loans & EMI (schedule, pay/undo), Credit cards, Savings goals, Net worth | [s] |
+| Reminders: planning [s]; delivery via UNUserNotificationCenter [ ] device |
+| CSV (injection-safe) & PDF export | [s]; [ ] share sheet on device |
+| Backup format v2 (+ v1 compatibility) | [s] |
 
-## Known limitations (Phase 1)
-- Single currency per install (account `currencyCode` is stored for Phase 2 multi-currency).
-- Fetch-all-then-filter strategy; revisit with `#Predicate`/pagination if data grows large.
-- Backup covers Phase 1 entities; Phase 2 entities must be added to `BackupPayload` (bump format version).
-- App Group / iCloud backup exclusion of the store not configured.
+## Phase 3 (all on-device, rule/statistics based — no Apple Intelligence APIs)
+| Module | Status |
+|---|---|
+| Spending analysis (category change, unusual, payees, recurring detection) | [s] |
+| Natural-language quick add | [s] |
+| Cash-flow forecast | [s] |
+| Investment tracking | [s] |
+| Financial health score & insights | [s] |
 
-## Phase 2 (not started) · Phase 3 (not started)
+## Still required before calling this finished
+1. [ ] iPhone 15 pass: Face ID, airplane mode, backup→reinstall→restore, VoiceOver, AX5 Dynamic Type, dark mode, notification delivery, upgrade over old build
+2. [ ] On-disk store tests (restart, snapshots, recovery screen); forced-failure restore rollback test
+3. [ ] Real Keychain test on a signed build
+4. [ ] Performance test with ~20k transactions
+5. [ ] First real schema V2 → migration test
+
+## Known limitations
+Single currency; in-memory filtering; simple credit-card model; English-only NL parser; forecast is an estimate.
