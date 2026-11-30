@@ -13,7 +13,7 @@ enum StoreBootstrap {
     static func makeContainer(inMemory: Bool) throws -> ModelContainer {
         let schema = Schema(MontraSchemaV1.models)
         if inMemory {
-            let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
             return try ModelContainer(for: schema, migrationPlan: MontraMigrationPlan.self, configurations: [config])
         }
         let fm = FileManager.default
@@ -21,7 +21,7 @@ enum StoreBootstrap {
         // Encrypt at rest whenever the device is locked.
         try? fm.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: storeDirectory.path)
         snapshotIfBuildChanged()
-        let config = ModelConfiguration(schema: schema, url: storeURL)
+        let config = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: MontraMigrationPlan.self, configurations: [config])
     }
 

@@ -56,7 +56,7 @@ enum Money {
 
     /// Locale-independent string used for backups (lossless).
     static func canonicalString(_ value: Decimal) -> String {
-        NSDecimalNumber(decimal: value).descriptionWithLocale(Locale(identifier: "en_US_POSIX"))
+        "\(value)"   // Decimal.description is always POSIX ("1234.5")
     }
 
     static func fromCanonical(_ text: String) -> Decimal? {

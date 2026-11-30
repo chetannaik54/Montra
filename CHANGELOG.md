@@ -22,5 +22,11 @@ All notable changes to Montra. Format: [Keep a Changelog](https://keepachangelog
 - Light/dark mode, Dynamic Type, VoiceOver labels for rows and charts.
 - Unit tests (calculations, parsing, models/delete rules, view models, integrity, backup, security) and UI tests.
 
+### Fixed (stabilization audit, static review only)
+- PBKDF2 overlapping-access and Int32/Int comparison compile errors; nonexistent `ModelContext.reset()` in a test.
+- Renamed duplicate `Rows.swift` files; locale-safe `Money.canonicalString`; CloudKit explicitly disabled;
+  `-UITesting` hook restricted to DEBUG builds.
+- Added `scripts/verify.sh` and `PHASE1_VERIFICATION_REPORT.md`.
+
 ### Not yet verified
 - Not compiled or run on device/simulator yet — see DEVELOPMENT_CHECKLIST.md.

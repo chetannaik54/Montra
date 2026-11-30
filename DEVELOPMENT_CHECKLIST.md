@@ -2,6 +2,9 @@
 
 Legend: [x] written · [v] verified on Xcode/simulator · [d] verified on physical iPhone 15
 
+> **Phase 2 is BLOCKED** until `PHASE1_VERIFICATION_REPORT.md` acceptance criteria are all checked.
+> Run `./scripts/verify.sh` on a Mac to produce build/test evidence.
+
 > **Status honesty:** Phase 1 code and tests were authored in a Linux container with no Swift
 > toolchain. Nothing is marked `[v]` or `[d]` yet. First action on a Mac: build, run tests, fix compile errors.
 

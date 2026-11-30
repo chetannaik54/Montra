@@ -18,3 +18,9 @@ Set your Team under *Signing & Capabilities* to run on a device. Test with ⌘U.
 
 UI tests launch with `-UITesting` (in-memory store, lock disabled).
 See `DEVELOPMENT_CHECKLIST.md` and `CHANGELOG.md`.
+
+## Verification
+```bash
+./scripts/verify.sh      # xcodegen + build + unit & UI tests; logs in build/verify/
+```
+Status: **Phase 1 unverified; Phase 2 blocked.** See `PHASE1_VERIFICATION_REPORT.md`.

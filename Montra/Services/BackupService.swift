@@ -249,7 +249,8 @@ enum BackupService {
     // MARK: Key derivation
 
     static func deriveKey(passphrase: String, salt: Data) throws -> SymmetricKey {
-        var derived = [UInt8](repeating: 0, count: 32)
+        let keyLength = 32
+        var derived = [UInt8](repeating: 0, count: keyLength)
         let pass = Array(passphrase.utf8)
         guard !pass.isEmpty else { throw BackupError.wrongPassphraseOrCorrupt }
         let status = salt.withUnsafeBytes { saltBuf -> Int32 in
@@ -259,10 +260,10 @@ enum BackupService {
                     UnsafeRawPointer(passBuf.baseAddress!).assumingMemoryBound(to: Int8.self), pass.count,
                     saltBuf.bindMemory(to: UInt8.self).baseAddress!, salt.count,
                     CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), rounds,
-                    &derived, derived.count)
+                    &derived, keyLength)
             }
         }
-        guard status == kCCSuccess else { throw BackupError.wrongPassphraseOrCorrupt }
+        guard status == Int32(kCCSuccess) else { throw BackupError.wrongPassphraseOrCorrupt }
         return SymmetricKey(data: derived)
     }
 }

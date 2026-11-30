@@ -83,10 +83,10 @@ final class ModelRelationshipTests: XCTestCase {
         let a = store.addAccount("A", opening: Decimal(string: "1234567.89")!)
         store.addTx(.expense, "0.01", account: a)
         try store.save()
-        store.context.reset()
-        let fetched = try XCTUnwrap(store.context.fetch(FetchDescriptor<Account>()).first)
+        let fresh = ModelContext(store.container)   // independent context: reads what was actually persisted
+        let fetched = try XCTUnwrap(fresh.fetch(FetchDescriptor<Account>()).first)
         XCTAssertEqual(fetched.openingBalance, Decimal(string: "1234567.89")!)
-        XCTAssertEqual(try store.context.fetch(FetchDescriptor<Transaction>()).first?.amount, Decimal(string: "0.01")!)
+        XCTAssertEqual(try fresh.fetch(FetchDescriptor<Transaction>()).first?.amount, Decimal(string: "0.01")!)
     }
 
     func testPhase2EntitiesCascade() throws {

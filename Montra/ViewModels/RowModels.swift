@@ -35,7 +35,7 @@ enum Snapshots {
         return budgets.filter(\.isActive).map { b in
             let interval = b.period.interval(containing: now, calendar: calendar)
             let spent = FinanceCalculator.spent(values, in: interval,
-                                                categoryIDs: b.category.map { [$0.id] })
+                                                categoryIDs: b.category.map { Set([$0.id]) })
             let progress = FinanceCalculator.budgetProgress(limit: b.amount, spent: spent,
                                                             warningThreshold: b.warningThreshold)
             return BudgetRow(budget: b, progress: progress, interval: interval)

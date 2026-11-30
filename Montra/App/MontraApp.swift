@@ -16,7 +16,11 @@ enum AppBootstrap {
     @MainActor
     static func load() -> AppBootstrap {
         let args = ProcessInfo.processInfo.arguments
+        #if DEBUG
         let uiTesting = args.contains("-UITesting")
+        #else
+        let uiTesting = false
+        #endif
         do {
             let container = try StoreBootstrap.makeContainer(inMemory: uiTesting)
             let store = DataStore(container: container)
