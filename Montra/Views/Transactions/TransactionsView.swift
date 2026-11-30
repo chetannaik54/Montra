@@ -4,6 +4,7 @@ struct TransactionsView: View {
     let env: AppEnvironment
     @State private var vm: TransactionsViewModel
     @State private var showAdd = false
+    @State private var showQuickAdd = false
     @State private var editing: Transaction?
 
     init(env: AppEnvironment) {
@@ -52,6 +53,10 @@ struct TransactionsView: View {
                               ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                     }
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button { showQuickAdd = true } label: { Label("Quick Add", systemImage: "sparkles") }
+                        .disabled(vm.accounts.isEmpty).accessibilityIdentifier("quickAddButton")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button { showAdd = true } label: { Label("Add Transaction", systemImage: "plus") }
                         .disabled(vm.accounts.isEmpty)
@@ -59,6 +64,7 @@ struct TransactionsView: View {
                 }
             }
             .sheet(isPresented: $showAdd) { TransactionFormView(env: env) }
+            .sheet(isPresented: $showQuickAdd) { QuickAddView(env: env) }
             .sheet(item: $editing) { TransactionFormView(env: env, editing: $0) }
             .task(id: env.store.changeToken) { vm.reload() }
             .errorAlert($vm.errorMessage)

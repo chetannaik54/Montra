@@ -27,7 +27,7 @@ final class Transaction {
     var value: TransactionValue {
         TransactionValue(id: id, kind: kind, amount: amount, date: date,
                          accountID: account?.id, destinationAccountID: destinationAccount?.id,
-                         categoryID: category?.id)
+                         categoryID: category?.id, payee: payee, isScheduled: recurringSource != nil)
     }
 
     init(id: UUID = UUID(), kind: TransactionKind, amount: Decimal, date: Date = Date(),

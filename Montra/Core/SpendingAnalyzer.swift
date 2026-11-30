@@ -1,0 +1,119 @@
+import Foundation
+
+struct CategoryChange: Equatable, Identifiable {
+    let categoryID: UUID?
+    let current: Decimal
+    let previous: Decimal
+    var delta: Decimal { current - previous }
+    /// nil when there was no spending in the previous period.
+    var percentChange: Decimal? { previous > 0 ? Money.rounded(delta / previous, scale: 4) : nil }
+    var id: UUID? { categoryID }
+}
+
+struct UnusualTransaction: Equatable, Identifiable {
+    let id: UUID
+    let amount: Decimal
+    let typical: Decimal       // median of the category's earlier expenses
+    let categoryID: UUID?
+}
+
+struct PayeeTotal: Equatable, Identifiable {
+    let payee: String
+    let total: Decimal
+    let count: Int
+    var id: String { payee.lowercased() }
+}
+
+struct RecurringCandidate: Equatable, Identifiable {
+    let payee: String
+    let typicalAmount: Decimal
+    let occurrences: Int
+    let lastDate: Date
+    let expectedNext: Date
+    var id: String { payee.lowercased() }
+}
+
+enum SpendingAnalyzer {
+    static func median(_ values: [Decimal]) -> Decimal {
+        guard !values.isEmpty else { return 0 }
+        let s = values.sorted()
+        let mid = s.count / 2
+        return s.count % 2 == 1 ? s[mid] : Money.rounded((s[mid - 1] + s[mid]) / 2, scale: 4)
+    }
+
+    private static func inRange(_ d: Date, _ i: DateInterval) -> Bool { d >= i.start && d < i.end }
+
+    /// Spending per category now vs. the previous period, largest absolute change first.
+    static func categoryChanges(_ txs: [TransactionValue], current: DateInterval, previous: DateInterval) -> [CategoryChange] {
+        var cur: [UUID?: Decimal] = [:], prev: [UUID?: Decimal] = [:]
+        for t in txs where t.kind == .expense {
+            if inRange(t.date, current) { cur[t.categoryID, default: 0] += t.amount }
+            else if inRange(t.date, previous) { prev[t.categoryID, default: 0] += t.amount }
+        }
+        let keys = Set(cur.keys).union(prev.keys)
+        return keys.map { CategoryChange(categoryID: $0, current: cur[$0] ?? 0, previous: prev[$0] ?? 0) }
+            .sorted { abs($0.delta) != abs($1.delta) ? abs($0.delta) > abs($1.delta) : ($0.categoryID?.uuidString ?? "") < ($1.categoryID?.uuidString ?? "") }
+    }
+
+    /// Expenses in `interval` that are > `factor`× the median of earlier expenses in the same
+    /// category (needs `minSamples` earlier expenses) AND at least `minExcess` above that median.
+    static func unusual(_ txs: [TransactionValue], in interval: DateInterval, factor: Decimal = 3,
+                        minSamples: Int = 5, minExcess: Decimal = 20) -> [UnusualTransaction] {
+        let expenses = txs.filter { $0.kind == .expense && $0.categoryID != nil }
+        var result: [UnusualTransaction] = []
+        for t in expenses where inRange(t.date, interval) {
+            let earlier = expenses.filter { $0.categoryID == t.categoryID && $0.date < interval.start }.map(\.amount)
+            guard earlier.count >= minSamples else { continue }
+            let typical = median(earlier)
+            if typical > 0, t.amount > typical * factor, t.amount - typical >= minExcess {
+                result.append(UnusualTransaction(id: t.id, amount: t.amount, typical: typical, categoryID: t.categoryID))
+            }
+        }
+        return result.sorted { $0.amount - $0.typical > $1.amount - $1.typical }
+    }
+
+    static func topPayees(_ txs: [TransactionValue], in interval: DateInterval, limit: Int = 5) -> [PayeeTotal] {
+        var map: [String: (name: String, total: Decimal, count: Int)] = [:]
+        for t in txs where t.kind == .expense && inRange(t.date, interval) {
+            let name = t.payee.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { continue }
+            let key = name.lowercased()
+            var e = map[key] ?? (name, 0, 0)
+            e.total += t.amount; e.count += 1
+            map[key] = e
+        }
+        return Array(map.values.map { PayeeTotal(payee: $0.name, total: $0.total, count: $0.count) }
+            .sorted { $0.total != $1.total ? $0.total > $1.total : $0.payee < $1.payee }.prefix(limit))
+    }
+
+    /// Average expense per elapsed day within `interval` (counting up to `now`).
+    static func averageDailySpend(_ txs: [TransactionValue], in interval: DateInterval, now: Date, calendar: Calendar = .current) -> Decimal {
+        let end = min(interval.end, now)
+        guard end > interval.start else { return 0 }
+        let days = max(1, (calendar.dateComponents([.day], from: calendar.startOfDay(for: interval.start), to: calendar.startOfDay(for: end)).day ?? 0) + 1)
+        let total = txs.filter { $0.kind == .expense && $0.date >= interval.start && $0.date < end }.reduce(Decimal(0)) { $0 + $1.amount }
+        return Money.rounded(total / Decimal(days))
+    }
+
+    /// Payees charged ~monthly (25–35 day gaps) at a stable amount (±10% of median), ≥3 times,
+    /// that are NOT already generated by a recurring template.
+    static func recurringCandidates(_ txs: [TransactionValue], calendar: Calendar = .current) -> [RecurringCandidate] {
+        var groups: [String: [TransactionValue]] = [:]
+        for t in txs where t.kind == .expense && !t.isScheduled {
+            let key = t.payee.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if !key.isEmpty { groups[key, default: []].append(t) }
+        }
+        var out: [RecurringCandidate] = []
+        for (_, items) in groups where items.count >= 3 {
+            let sorted = items.sorted { $0.date < $1.date }
+            let amounts = sorted.map(\.amount)
+            let med = median(amounts)
+            guard med > 0, amounts.allSatisfy({ abs($0 - med) <= med / 10 }) else { continue }
+            let gaps = zip(sorted, sorted.dropFirst()).map { calendar.dateComponents([.day], from: $0.date, to: $1.date).day ?? 0 }
+            guard gaps.allSatisfy({ (25...35).contains($0) }), let last = sorted.last else { continue }
+            out.append(RecurringCandidate(payee: sorted[0].payee, typicalAmount: med, occurrences: sorted.count, lastDate: last.date,
+                                          expectedNext: calendar.date(byAdding: .month, value: 1, to: last.date) ?? last.date))
+        }
+        return out.sorted { $0.typicalAmount > $1.typicalAmount }
+    }
+}

@@ -93,6 +93,11 @@ struct MoreView: View {
                     NavigationLink { GoalsView(env: env) } label: { Label("Savings Goals", systemImage: "target") }.accessibilityIdentifier("goalsLink")
                     NavigationLink { NetWorthView(env: env) } label: { Label("Net Worth", systemImage: "scalemass.fill") }.accessibilityIdentifier("netWorthLink")
                 }
+                Section("Intelligence (on-device)") {
+                    NavigationLink { InsightsView(env: env) } label: { Label("Insights & Health Score", systemImage: "heart.text.square.fill") }.accessibilityIdentifier("insightsLink")
+                    NavigationLink { ForecastView(env: env) } label: { Label("Cash-Flow Forecast", systemImage: "chart.xyaxis.line") }.accessibilityIdentifier("forecastLink")
+                    NavigationLink { InvestmentsView(env: env) } label: { Label("Investments", systemImage: "chart.line.uptrend.xyaxis") }.accessibilityIdentifier("investmentsLink")
+                }
                 Section("Manage") {
                 NavigationLink { CategoriesView(env: env) } label: { Label("Categories", systemImage: "tag.fill") }
                     .accessibilityIdentifier("categoriesLink")
