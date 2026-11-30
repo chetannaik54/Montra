@@ -1,0 +1,63 @@
+name: Montra
+options:
+  bundleIdPrefix: com.montra
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""          # set your team to run on a physical iPhone
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Montra:
+    type: application
+    platform: iOS
+    sources: [Montra]
+    info:
+      path: Montra/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Montra
+        NSFaceIDUsageDescription: Montra uses Face ID to protect your financial data.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.montra.app
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+  MontraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [MontraTests]
+    dependencies:
+      - target: Montra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.montra.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+  MontraUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MontraUITests]
+    dependencies:
+      - target: Montra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.montra.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Montra:
+    build:
+      targets:
+        Montra: all
+    test:
+      targets: [MontraTests, MontraUITests]
+      gatherCoverageData: true

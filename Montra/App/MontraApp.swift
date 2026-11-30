@@ -1,0 +1,61 @@
+import SwiftUI
+import SwiftData
+
+@MainActor
+@Observable
+final class AppEnvironment {
+    let store: DataStore
+    let lock: AppLockService
+    init(store: DataStore, lock: AppLockService) { self.store = store; self.lock = lock }
+}
+
+enum AppBootstrap {
+    case ready(AppEnvironment)
+    case failed(String)
+
+    @MainActor
+    static func load() -> AppBootstrap {
+        let args = ProcessInfo.processInfo.arguments
+        let uiTesting = args.contains("-UITesting")
+        do {
+            let container = try StoreBootstrap.makeContainer(inMemory: uiTesting)
+            let store = DataStore(container: container)
+            try store.bootstrap()
+            if let report = try? IntegrityService.check(context: store.context), report.contains(where: \.isRepairable) {
+                try? IntegrityService.repair(context: store.context)
+            }
+            let lock = AppLockService(store: uiTesting ? InMemorySecureStore() : KeychainService(), forceDisabled: uiTesting)
+            return .ready(AppEnvironment(store: store, lock: lock))
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+}
+
+@main
+struct MontraApp: App {
+    @State private var bootstrap = AppBootstrap.load()
+
+    var body: some Scene {
+        WindowGroup {
+            switch bootstrap {
+            case .ready(let env):
+                RootView(env: env)
+            case .failed(let message):
+                StoreErrorView(message: message)
+            }
+        }
+    }
+}
+
+/// Shown if the database cannot be opened. Data is never deleted automatically.
+struct StoreErrorView: View {
+    let message: String
+    var body: some View {
+        ContentUnavailableView {
+            Label("Can't open your data", systemImage: "exclamationmark.triangle.fill")
+        } description: {
+            Text("Montra could not open its database, and nothing was deleted or changed. Restart the app; if this persists, update Montra or restore from a backup.\n\n\(message)")
+        }
+    }
+}
