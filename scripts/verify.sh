@@ -20,10 +20,13 @@ if [ "$BUILD" -ne 0 ]; then grep -E "error:" "$OUT/build.log" | sort -u | tee "$
 
 xcodebuild test "${COMMON[@]}" -only-testing:MontraTests -enableCodeCoverage YES \
   -resultBundlePath "$OUT/unit.xcresult" > "$OUT/unit.log" 2>&1
-echo "UNIT_EXIT=$?" | tee -a "$OUT/summary.txt"
+UNIT_RC=$?; echo "UNIT_EXIT=$UNIT_RC" | tee -a "$OUT/summary.txt"
 xcodebuild test "${COMMON[@]}" -only-testing:MontraUITests \
   -resultBundlePath "$OUT/ui.xcresult" > "$OUT/ui.log" 2>&1
-echo "UI_EXIT=$?" | tee -a "$OUT/summary.txt"
+UI_RC=$?; echo "UI_EXIT=$UI_RC" | tee -a "$OUT/summary.txt"
 grep -E "Test Case .* (passed|failed)" "$OUT/unit.log" "$OUT/ui.log" > "$OUT/cases.txt" || true
 grep -cE "passed" "$OUT/cases.txt" | sed 's/^/PASSED_CASES=/' | tee -a "$OUT/summary.txt"
 grep -cE "failed" "$OUT/cases.txt" | sed 's/^/FAILED_CASES=/' | tee -a "$OUT/summary.txt"
+
+# Make the exit code reflect reality so CI shows red when tests fail.
+[ "$UNIT_RC" -eq 0 ] && [ "$UI_RC" -eq 0 ] || exit 30
