@@ -2,6 +2,9 @@ import XCTest
 import SwiftData
 @testable import Montra
 
+/// `Category` is also declared by an Apple framework visible to the test target; pin ours.
+typealias Category = Montra.Category
+
 @MainActor
 func makeStore() throws -> MontraStore {
     let store = MontraStore(container: try StoreBootstrap.makeContainer(inMemory: true))
