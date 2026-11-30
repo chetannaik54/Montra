@@ -145,11 +145,11 @@ enum BackupService {
         try validate(payload)
 
         do {
-            try context.delete(model: Transaction.self)
-            try context.delete(model: Budget.self)
-            try context.delete(model: Subcategory.self)
-            try context.delete(model: Category.self)
-            try context.delete(model: Account.self)
+            try context.deleteAll(Transaction.self)
+            try context.deleteAll(Budget.self)
+            try context.deleteAll(Subcategory.self)
+            try context.deleteAll(Category.self)
+            try context.deleteAll(Account.self)
 
             var accounts: [UUID: Account] = [:]
             for dto in payload.accounts {
