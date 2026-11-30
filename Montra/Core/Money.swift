@@ -21,7 +21,7 @@ enum Money {
     }
 
     /// Parses any (possibly negative / zero) amount with at most 2 fraction digits.
-    static func parse(_ text: String, locale: Locale = .current) -> Decimal? {
+    static func parse(_ text: String, locale: Locale = .current, scale: Int = 2) -> Decimal? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         let formatter = NumberFormatter()
@@ -31,8 +31,17 @@ enum Money {
         guard let number = formatter.number(from: trimmed) as? NSDecimalNumber else { return nil }
         let value = number.decimalValue
         guard value.isFinite, abs(value) <= maximum else { return nil }
-        guard rounded(value, scale: 2) == value else { return nil }
+        guard rounded(value, scale: scale) == value else { return nil }
         return value
+    }
+
+    /// Form-field parsing: locale-aware first, then canonical ("1234.5"), max `scale` decimals.
+    static func parseField(_ text: String, positive: Bool = false, scale: Int = 2) -> Decimal? {
+        let v = parse(text, scale: scale)
+            ?? fromCanonical(text.trimmingCharacters(in: .whitespaces)).flatMap { rounded($0, scale: scale) == $0 ? $0 : nil }
+        guard let v else { return nil }
+        if positive && v <= 0 { return nil }
+        return v
     }
 
     static func format(_ value: Decimal, currencyCode: String) -> String {

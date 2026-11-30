@@ -17,6 +17,14 @@ final class RecurringTransaction {
     var isActive: Bool
     var account: Account?
     var category: Category?
+    var kind: TransactionKind {
+        get { TransactionKind(rawValue: kindRaw) ?? .expense }
+        set { kindRaw = newValue.rawValue }
+    }
+    var frequency: Frequency {
+        get { Frequency(rawValue: frequencyRaw) ?? .monthly }
+        set { frequencyRaw = newValue.rawValue }
+    }
     @Relationship(deleteRule: .nullify, inverse: \Transaction.recurringSource)
     var generatedTransactions: [Transaction] = []
 
@@ -39,6 +47,10 @@ final class Subscription {
     var isActive: Bool
     var account: Account?
     var category: Category?
+    var billingCycle: Frequency {
+        get { Frequency(rawValue: billingCycleRaw) ?? .monthly }
+        set { billingCycleRaw = newValue.rawValue }
+    }
 
     init(id: UUID = UUID(), name: String, amount: Decimal, billingCycleRaw: String = "monthly",
          nextBillingDate: Date = Date(), reminderDaysBefore: Int = 2) {
@@ -80,6 +92,8 @@ final class EMI {
     var interestComponent: Decimal
     var isPaid: Bool
     var paidDate: Date?
+    /// Transaction created when this EMI was marked paid (so it can be undone).
+    var paymentTransactionID: UUID?
     var loan: Loan?
     var creditCard: CreditCard?
 
@@ -139,7 +153,12 @@ final class Asset {
     var currentValue: Decimal
     var purchaseValue: Decimal
     var purchaseDate: Date?
+    var type: AssetType {
+        get { AssetType(rawValue: typeRaw) ?? .other }
+        set { typeRaw = newValue.rawValue }
+    }
     var notes: String
+    var updatedAt: Date = Date()
 
     init(id: UUID = UUID(), name: String, typeRaw: String = "other",
          currentValue: Decimal, purchaseValue: Decimal = 0, notes: String = "") {
@@ -156,6 +175,10 @@ final class Liability {
     var outstandingAmount: Decimal
     var annualInterestRate: Decimal
     var notes: String
+    var type: LiabilityType {
+        get { LiabilityType(rawValue: typeRaw) ?? .other }
+        set { typeRaw = newValue.rawValue }
+    }
 
     init(id: UUID = UUID(), name: String, typeRaw: String = "other",
          outstandingAmount: Decimal, annualInterestRate: Decimal = 0, notes: String = "") {

@@ -33,11 +33,14 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: env.lock.lockIfEnabled()
-            case .active: Task { await env.lock.unlock() }
+            case .active:
+                Task { await env.lock.unlock() }
+                env.runScheduledWork()
             default: break
             }
         }
         .task { await env.lock.unlock() }
+        .task(id: env.store.changeToken) { await env.refreshReminders() }
     }
 }
 
@@ -82,10 +85,21 @@ struct MoreView: View {
             List {
                 NavigationLink { AccountsView(env: env) } label: { Label("Accounts", systemImage: "creditcard.fill") }
                     .accessibilityIdentifier("accountsLink")
+                Section("Plan & Track") {
+                    NavigationLink { RecurringView(env: env) } label: { Label("Recurring", systemImage: "repeat") }.accessibilityIdentifier("recurringLink")
+                    NavigationLink { SubscriptionsView(env: env) } label: { Label("Subscriptions", systemImage: "arrow.triangle.2.circlepath") }.accessibilityIdentifier("subscriptionsLink")
+                    NavigationLink { LoansView(env: env) } label: { Label("Loans & EMI", systemImage: "banknote.fill") }.accessibilityIdentifier("loansLink")
+                    NavigationLink { CardsView(env: env) } label: { Label("Credit Cards", systemImage: "creditcard.and.123") }.accessibilityIdentifier("cardsLink")
+                    NavigationLink { GoalsView(env: env) } label: { Label("Savings Goals", systemImage: "target") }.accessibilityIdentifier("goalsLink")
+                    NavigationLink { NetWorthView(env: env) } label: { Label("Net Worth", systemImage: "scalemass.fill") }.accessibilityIdentifier("netWorthLink")
+                }
+                Section("Manage") {
                 NavigationLink { CategoriesView(env: env) } label: { Label("Categories", systemImage: "tag.fill") }
                     .accessibilityIdentifier("categoriesLink")
+                NavigationLink { ExportView(env: env) } label: { Label("Export (CSV / PDF)", systemImage: "square.and.arrow.up") }.accessibilityIdentifier("exportLink")
                 NavigationLink { SettingsView(env: env) } label: { Label("Settings", systemImage: "gearshape.fill") }
                     .accessibilityIdentifier("settingsLink")
+                }
             }
             .navigationTitle("More")
         }

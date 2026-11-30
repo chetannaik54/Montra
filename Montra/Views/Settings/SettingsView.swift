@@ -15,6 +15,7 @@ struct SettingsView: View {
     let env: AppEnvironment
     @State private var vm: SettingsViewModel
     @State private var lockBusy = false
+    @State private var remindersOn = false
 
     @State private var askExportPass = false
     @State private var exportPass = ""
@@ -54,6 +55,14 @@ struct SettingsView: View {
                 Text("Montra locks when it goes to the background. Falls back to your device passcode. The lock setting is stored in the Keychain.")
             }
             Section {
+                Button { Task { remindersOn = await ReminderService().center.requestAuthorization(); await env.refreshReminders() } } label: {
+                    Label(remindersOn ? "Reminders enabled" : "Enable Reminders", systemImage: "bell.badge")
+                }
+                .accessibilityIdentifier("enableRemindersButton")
+            } header: { Text("Reminders") } footer: {
+                Text("Local notifications for subscriptions, EMIs, card due dates and recurring bills. They are scheduled on this device only.")
+            }
+            Section {
                 Button { askExportPass = true } label: { Label("Create Encrypted Backup", systemImage: "square.and.arrow.up") }
                     .accessibilityIdentifier("createBackupButton")
                 Button { showImporter = true } label: { Label("Restore from Backup", systemImage: "square.and.arrow.down") }
@@ -86,7 +95,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
-        .task { vm.reload() }
+        .task { vm.reload(); remindersOn = await ReminderService().center.authorizationGranted() }
         .errorAlert($vm.errorMessage)
         .alert("Backup", isPresented: Binding(get: { vm.message != nil }, set: { if !$0 { vm.message = nil } })) {
             Button("OK", role: .cancel) {}

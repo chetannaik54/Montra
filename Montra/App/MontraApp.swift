@@ -20,6 +20,13 @@ final class AppEnvironment {
         needsOnboarding = false
     }
 
+    /// Posts due recurring transactions (catch-up after the app was closed).
+    func runScheduledWork() {
+        if let n = try? RecurringService.processDue(context: store.context), n > 0 { try? store.save() }
+    }
+
+    func refreshReminders() async { await ReminderService().refresh(store: store) }
+
     /// Call after operations that replace settings (erase all).
     func refreshOnboarding() { needsOnboarding = !store.settings().hasCompletedOnboarding }
 }
@@ -47,6 +54,7 @@ enum AppBootstrap {
             if let report = try? IntegrityService.check(context: store.context), report.contains(where: \.isRepairable) {
                 try? IntegrityService.repair(context: store.context)
             }
+            _ = try? RecurringService.processDue(context: store.context)
             let lock = AppLockService(store: uiTesting ? InMemorySecureStore() : KeychainService(), forceDisabled: uiTesting)
             return .ready(AppEnvironment(store: store, lock: lock))
         } catch {

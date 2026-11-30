@@ -6,7 +6,7 @@ import SwiftData
 // MARK: - DTOs (amounts are strings: lossless Decimal round-trip)
 
 struct BackupPayload: Codable {
-    static let currentFormat = 1
+    static let currentFormat = 2   // 2 adds Phase 2 entities (all optional, so v1 files still restore)
     var formatVersion: Int
     var createdAt: Date
     var appVersion: String
@@ -15,6 +15,50 @@ struct BackupPayload: Codable {
     var categories: [CategoryDTO]
     var transactions: [TransactionDTO]
     var budgets: [BudgetDTO]
+    // Format 2
+    var recurring: [RecurringDTO]? = nil
+    var subscriptions: [SubscriptionDTO]? = nil
+    var loans: [LoanDTO]? = nil
+    var creditCards: [CreditCardDTO]? = nil
+    var savingsGoals: [SavingsGoalDTO]? = nil
+    var assets: [AssetDTO]? = nil
+    var liabilities: [LiabilityDTO]? = nil
+}
+
+struct RecurringDTO: Codable {
+    var id: UUID; var title: String; var kindRaw: String; var amount: String; var frequencyRaw: String
+    var startDate: Date; var endDate: Date?; var nextDueDate: Date; var isActive: Bool
+    var accountID: UUID?; var categoryID: UUID?
+}
+struct SubscriptionDTO: Codable {
+    var id: UUID; var name: String; var amount: String; var billingCycleRaw: String
+    var nextBillingDate: Date; var reminderDaysBefore: Int; var isActive: Bool
+    var accountID: UUID?; var categoryID: UUID?
+}
+struct EMIDTO: Codable {
+    var id: UUID; var installmentNumber: Int; var dueDate: Date; var amount: String
+    var principalComponent: String; var interestComponent: String; var isPaid: Bool
+    var paidDate: Date?; var paymentTransactionID: UUID?
+}
+struct LoanDTO: Codable {
+    var id: UUID; var name: String; var lender: String; var principal: String; var annualInterestRate: String
+    var tenureMonths: Int; var startDate: Date; var isClosed: Bool; var accountID: UUID?; var emis: [EMIDTO]
+}
+struct CreditCardDTO: Codable {
+    var id: UUID; var name: String; var creditLimit: String; var statementDay: Int; var dueDay: Int
+    var annualInterestRate: String; var accountID: UUID?
+}
+struct SavingsGoalDTO: Codable {
+    var id: UUID; var name: String; var targetAmount: String; var savedAmount: String; var targetDate: Date?
+    var iconName: String; var colorHex: String; var isCompleted: Bool; var accountID: UUID?
+}
+struct AssetDTO: Codable {
+    var id: UUID; var name: String; var typeRaw: String; var currentValue: String; var purchaseValue: String
+    var purchaseDate: Date?; var notes: String; var updatedAt: Date
+}
+struct LiabilityDTO: Codable {
+    var id: UUID; var name: String; var typeRaw: String; var outstandingAmount: String
+    var annualInterestRate: String; var notes: String
 }
 
 struct AccountDTO: Codable {
@@ -32,6 +76,7 @@ struct TransactionDTO: Codable {
     var note: String; var payee: String; var createdAt: Date; var updatedAt: Date
     var accountID: UUID?; var destinationAccountID: UUID?
     var categoryID: UUID?; var subcategoryID: UUID?
+    var recurringID: UUID? = nil
 }
 struct BudgetDTO: Codable {
     var id: UUID; var amount: String; var periodRaw: String; var startDate: Date
@@ -67,7 +112,7 @@ enum BackupService {
         let categories = try context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))
         let transactions = try context.fetch(FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date)]))
         let budgets = try context.fetch(FetchDescriptor<Budget>(sortBy: [SortDescriptor(\.createdAt)]))
-        return BackupPayload(
+        var payload = BackupPayload(
             formatVersion: BackupPayload.currentFormat,
             createdAt: Date(),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
@@ -95,6 +140,50 @@ enum BackupService {
                           startDate: $0.startDate, warningThreshold: Money.canonicalString($0.warningThreshold),
                           isActive: $0.isActive, categoryID: $0.category?.id)
             })
+        for (dto, t) in zip(payload.transactions.indices, transactions) { payload.transactions[dto].recurringID = t.recurringSource?.id }
+        payload.recurring = try context.fetch(FetchDescriptor<RecurringTransaction>()).map {
+            RecurringDTO(id: $0.id, title: $0.title, kindRaw: $0.kindRaw, amount: Money.canonicalString($0.amount),
+                         frequencyRaw: $0.frequencyRaw, startDate: $0.startDate, endDate: $0.endDate,
+                         nextDueDate: $0.nextDueDate, isActive: $0.isActive,
+                         accountID: $0.account?.id, categoryID: $0.category?.id)
+        }
+        payload.subscriptions = try context.fetch(FetchDescriptor<Subscription>()).map {
+            SubscriptionDTO(id: $0.id, name: $0.name, amount: Money.canonicalString($0.amount), billingCycleRaw: $0.billingCycleRaw,
+                            nextBillingDate: $0.nextBillingDate, reminderDaysBefore: $0.reminderDaysBefore,
+                            isActive: $0.isActive, accountID: $0.account?.id, categoryID: $0.category?.id)
+        }
+        payload.loans = try context.fetch(FetchDescriptor<Loan>()).map { l in
+            LoanDTO(id: l.id, name: l.name, lender: l.lender, principal: Money.canonicalString(l.principal),
+                    annualInterestRate: Money.canonicalString(l.annualInterestRate), tenureMonths: l.tenureMonths,
+                    startDate: l.startDate, isClosed: l.isClosed, accountID: l.account?.id,
+                    emis: l.emis.sorted { $0.installmentNumber < $1.installmentNumber }.map {
+                        EMIDTO(id: $0.id, installmentNumber: $0.installmentNumber, dueDate: $0.dueDate,
+                               amount: Money.canonicalString($0.amount),
+                               principalComponent: Money.canonicalString($0.principalComponent),
+                               interestComponent: Money.canonicalString($0.interestComponent),
+                               isPaid: $0.isPaid, paidDate: $0.paidDate, paymentTransactionID: $0.paymentTransactionID)
+                    })
+        }
+        payload.creditCards = try context.fetch(FetchDescriptor<CreditCard>()).map {
+            CreditCardDTO(id: $0.id, name: $0.name, creditLimit: Money.canonicalString($0.creditLimit),
+                          statementDay: $0.statementDay, dueDay: $0.dueDay,
+                          annualInterestRate: Money.canonicalString($0.annualInterestRate), accountID: $0.account?.id)
+        }
+        payload.savingsGoals = try context.fetch(FetchDescriptor<SavingsGoal>()).map {
+            SavingsGoalDTO(id: $0.id, name: $0.name, targetAmount: Money.canonicalString($0.targetAmount),
+                           savedAmount: Money.canonicalString($0.savedAmount), targetDate: $0.targetDate,
+                           iconName: $0.iconName, colorHex: $0.colorHex, isCompleted: $0.isCompleted, accountID: $0.account?.id)
+        }
+        payload.assets = try context.fetch(FetchDescriptor<Asset>()).map {
+            AssetDTO(id: $0.id, name: $0.name, typeRaw: $0.typeRaw, currentValue: Money.canonicalString($0.currentValue),
+                     purchaseValue: Money.canonicalString($0.purchaseValue), purchaseDate: $0.purchaseDate,
+                     notes: $0.notes, updatedAt: $0.updatedAt)
+        }
+        payload.liabilities = try context.fetch(FetchDescriptor<Liability>()).map {
+            LiabilityDTO(id: $0.id, name: $0.name, typeRaw: $0.typeRaw, outstandingAmount: Money.canonicalString($0.outstandingAmount),
+                         annualInterestRate: Money.canonicalString($0.annualInterestRate), notes: $0.notes)
+        }
+        return payload
     }
 
     @MainActor
@@ -146,6 +235,14 @@ enum BackupService {
 
         do {
             try context.deleteAll(Transaction.self)
+            try context.deleteAll(EMI.self)
+            try context.deleteAll(Loan.self)
+            try context.deleteAll(CreditCard.self)
+            try context.deleteAll(RecurringTransaction.self)
+            try context.deleteAll(Subscription.self)
+            try context.deleteAll(SavingsGoal.self)
+            try context.deleteAll(Asset.self)
+            try context.deleteAll(Liability.self)
             try context.deleteAll(Budget.self)
             try context.deleteAll(Subcategory.self)
             try context.deleteAll(Category.self)
@@ -176,6 +273,17 @@ enum BackupService {
                     subcategories[sdto.id] = s
                 }
             }
+            var recurringByID: [UUID: RecurringTransaction] = [:]
+            for dto in payload.recurring ?? [] {
+                let r = RecurringTransaction(id: dto.id, title: dto.title, kind: TransactionKind(rawValue: dto.kindRaw) ?? .expense,
+                                             amount: Money.fromCanonical(dto.amount) ?? 0, frequencyRaw: dto.frequencyRaw,
+                                             startDate: dto.startDate)
+                r.endDate = dto.endDate; r.nextDueDate = dto.nextDueDate; r.isActive = dto.isActive
+                context.insert(r)
+                r.account = dto.accountID.flatMap { accounts[$0] }
+                r.category = dto.categoryID.flatMap { categories[$0] }
+                recurringByID[dto.id] = r
+            }
             for dto in payload.transactions {
                 let t = Transaction(id: dto.id, kind: TransactionKind(rawValue: dto.kindRaw) ?? .expense,
                                     amount: Money.fromCanonical(dto.amount) ?? 0, date: dto.date,
@@ -187,6 +295,59 @@ enum BackupService {
                 t.destinationAccount = dto.destinationAccountID.flatMap { accounts[$0] }
                 t.category = dto.categoryID.flatMap { categories[$0] }
                 t.subcategory = dto.subcategoryID.flatMap { subcategories[$0] }
+                t.recurringSource = dto.recurringID.flatMap { recurringByID[$0] }
+            }
+            for dto in payload.subscriptions ?? [] {
+                let sub = Subscription(id: dto.id, name: dto.name, amount: Money.fromCanonical(dto.amount) ?? 0,
+                                       billingCycleRaw: dto.billingCycleRaw, nextBillingDate: dto.nextBillingDate,
+                                       reminderDaysBefore: dto.reminderDaysBefore)
+                sub.isActive = dto.isActive
+                context.insert(sub)
+                sub.account = dto.accountID.flatMap { accounts[$0] }
+                sub.category = dto.categoryID.flatMap { categories[$0] }
+            }
+            for dto in payload.loans ?? [] {
+                let l = Loan(id: dto.id, name: dto.name, lender: dto.lender, principal: Money.fromCanonical(dto.principal) ?? 0,
+                             annualInterestRate: Money.fromCanonical(dto.annualInterestRate) ?? 0,
+                             tenureMonths: dto.tenureMonths, startDate: dto.startDate)
+                l.isClosed = dto.isClosed
+                context.insert(l)
+                l.account = dto.accountID.flatMap { accounts[$0] }
+                for e in dto.emis {
+                    let emi = EMI(id: e.id, installmentNumber: e.installmentNumber, dueDate: e.dueDate,
+                                  amount: Money.fromCanonical(e.amount) ?? 0,
+                                  principalComponent: Money.fromCanonical(e.principalComponent) ?? 0,
+                                  interestComponent: Money.fromCanonical(e.interestComponent) ?? 0)
+                    emi.isPaid = e.isPaid; emi.paidDate = e.paidDate; emi.paymentTransactionID = e.paymentTransactionID
+                    context.insert(emi)
+                    emi.loan = l
+                }
+            }
+            for dto in payload.creditCards ?? [] {
+                let c = CreditCard(id: dto.id, name: dto.name, creditLimit: Money.fromCanonical(dto.creditLimit) ?? 0,
+                                   statementDay: dto.statementDay, dueDay: dto.dueDay,
+                                   annualInterestRate: Money.fromCanonical(dto.annualInterestRate) ?? 0)
+                context.insert(c)
+                c.account = dto.accountID.flatMap { accounts[$0] }
+            }
+            for dto in payload.savingsGoals ?? [] {
+                let g = SavingsGoal(id: dto.id, name: dto.name, targetAmount: Money.fromCanonical(dto.targetAmount) ?? 0,
+                                    savedAmount: Money.fromCanonical(dto.savedAmount) ?? 0, targetDate: dto.targetDate,
+                                    iconName: dto.iconName, colorHex: dto.colorHex)
+                g.isCompleted = dto.isCompleted
+                context.insert(g)
+                g.account = dto.accountID.flatMap { accounts[$0] }
+            }
+            for dto in payload.assets ?? [] {
+                let a = Asset(id: dto.id, name: dto.name, typeRaw: dto.typeRaw, currentValue: Money.fromCanonical(dto.currentValue) ?? 0,
+                              purchaseValue: Money.fromCanonical(dto.purchaseValue) ?? 0, notes: dto.notes)
+                a.purchaseDate = dto.purchaseDate; a.updatedAt = dto.updatedAt
+                context.insert(a)
+            }
+            for dto in payload.liabilities ?? [] {
+                context.insert(Liability(id: dto.id, name: dto.name, typeRaw: dto.typeRaw,
+                                         outstandingAmount: Money.fromCanonical(dto.outstandingAmount) ?? 0,
+                                         annualInterestRate: Money.fromCanonical(dto.annualInterestRate) ?? 0, notes: dto.notes))
             }
             for dto in payload.budgets {
                 let b = Budget(id: dto.id, amount: Money.fromCanonical(dto.amount) ?? 0,
@@ -240,6 +401,38 @@ enum BackupService {
             if let s = t.subcategoryID, subToCategory[s] == nil || subToCategory[s] != t.categoryID {
                 throw BackupError.invalidData("a transaction has a mismatched subcategory")
             }
+        }
+        let recurringIDs = Set((p.recurring ?? []).map(\.id))
+        try unique(Array(recurringIDs), "recurring")
+        for r in p.recurring ?? [] {
+            guard let a = Money.fromCanonical(r.amount), a > 0, Frequency(rawValue: r.frequencyRaw) != nil else { throw BackupError.invalidData("a recurring item is invalid") }
+            if let acc = r.accountID, !accountIDs.contains(acc) { throw BackupError.invalidData("a recurring item references a missing account") }
+            if let c = r.categoryID, !categoryIDs.contains(c) { throw BackupError.invalidData("a recurring item references a missing category") }
+        }
+        for t in p.transactions { if let r = t.recurringID, !recurringIDs.contains(r) { throw BackupError.invalidData("a transaction references a missing recurring item") } }
+        for s in p.subscriptions ?? [] {
+            guard let a = Money.fromCanonical(s.amount), a > 0 else { throw BackupError.invalidData("a subscription has an invalid amount") }
+            if let acc = s.accountID, !accountIDs.contains(acc) { throw BackupError.invalidData("a subscription references a missing account") }
+        }
+        for l in p.loans ?? [] {
+            guard let pr = Money.fromCanonical(l.principal), pr > 0, l.tenureMonths > 0, Money.fromCanonical(l.annualInterestRate) != nil else {
+                throw BackupError.invalidData("a loan is invalid")
+            }
+            for e in l.emis where Money.fromCanonical(e.amount) == nil || Money.fromCanonical(e.principalComponent) == nil || Money.fromCanonical(e.interestComponent) == nil {
+                throw BackupError.invalidData("an EMI has an invalid amount")
+            }
+        }
+        for c in p.creditCards ?? [] {
+            guard Money.fromCanonical(c.creditLimit) != nil, (1...31).contains(c.statementDay), (1...31).contains(c.dueDay) else { throw BackupError.invalidData("a credit card is invalid") }
+        }
+        for g in p.savingsGoals ?? [] where Money.fromCanonical(g.targetAmount) == nil || Money.fromCanonical(g.savedAmount) == nil {
+            throw BackupError.invalidData("a savings goal is invalid")
+        }
+        for a in p.assets ?? [] where Money.fromCanonical(a.currentValue) == nil || Money.fromCanonical(a.purchaseValue) == nil {
+            throw BackupError.invalidData("an asset is invalid")
+        }
+        for l in p.liabilities ?? [] where Money.fromCanonical(l.outstandingAmount) == nil {
+            throw BackupError.invalidData("a liability is invalid")
         }
         for b in p.budgets {
             guard let amount = Money.fromCanonical(b.amount), amount > 0 else { throw BackupError.invalidData("a budget has an invalid amount") }

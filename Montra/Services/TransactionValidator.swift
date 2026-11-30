@@ -3,6 +3,7 @@ import Foundation
 enum ValidationError: LocalizedError, Equatable {
     case invalidAmount, missingAccount, missingDestination, sameAccount
     case categoryKindMismatch, emptyName, duplicateName, invalidBudget
+    case message(String)
 
     var errorDescription: String? {
         switch self {
@@ -14,6 +15,7 @@ enum ValidationError: LocalizedError, Equatable {
         case .emptyName: return "Enter a name."
         case .duplicateName: return "That name is already in use."
         case .invalidBudget: return "Enter a budget amount greater than zero."
+        case .message(let m): return m
         }
     }
 }
