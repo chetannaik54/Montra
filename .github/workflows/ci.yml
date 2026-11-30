@@ -1,0 +1,28 @@
+name: verify
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -i iphone | head -20
+      - name: Build and test
+        run: ./scripts/verify.sh
+      - name: Summary
+        if: always()
+        run: |
+          cat build/verify/summary.txt || true
+          echo "--- errors"; cat build/verify/errors.txt || true
+          echo "--- failed cases"; grep -E "failed" build/verify/cases.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-logs
+          path: build/verify
