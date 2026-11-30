@@ -98,8 +98,8 @@ final class ForecastPortfolioHealthTests: XCTestCase {
         XCTAssertEqual(f.points[0].balance, 100)
         XCTAssertEqual(f.points[1].balance, 90)               // Apr 1
         XCTAssertEqual(f.points[3].balance, 570)              // Apr 3: 100-30+500
-        XCTAssertEqual(f.points[5].balance, 320)              // Apr 5: -200 and -10
-        XCTAssertEqual(f.endingBalance, 300)
+        XCTAssertEqual(f.points[5].balance, 350)              // Apr 5: 550 - 200 = 350 (Apr 4: 560)
+        XCTAssertEqual(f.endingBalance, 330)
         XCTAssertEqual(f.scheduledIn, 500); XCTAssertEqual(f.scheduledOut, 200)
         XCTAssertEqual(f.lowestBalance, 80)                   // Apr 2 (100-20)
         XCTAssertNil(f.firstNegativeDate)
@@ -107,7 +107,7 @@ final class ForecastPortfolioHealthTests: XCTestCase {
     func testForecastDetectsShortfall() {
         let now = date(2025, 3, 31)
         let f = CashFlowForecaster.forecast(startingBalance: 50, history: [exp("70", date(2025, 3, 31))], events: [], days: 10, now: now, calendar: cal)
-        XCTAssertEqual(f.firstNegativeDate, date(2025, 4, 6))           // 50 - 6*10 = -10
+        XCTAssertEqual(f.firstNegativeDate, cal.startOfDay(for: date(2025, 4, 6)))   // 50 - 6*10 = -10
         XCTAssertEqual(f.lowestBalance, -50)
         let z = CashFlowForecaster.forecast(startingBalance: -5, history: [], events: [], days: 0, now: now, calendar: cal)
         XCTAssertEqual(z.points.count, 1); XCTAssertEqual(z.firstNegativeDate, cal.startOfDay(for: now))
@@ -120,7 +120,7 @@ final class ForecastPortfolioHealthTests: XCTestCase {
                      HoldingInput(name: "Gift", type: .investment, currentValue: 100, cost: 0)]
         let s = PortfolioCalculator.summary(items)
         XCTAssertEqual(s.totalValue, 2100); XCTAssertEqual(s.totalCost, 1600); XCTAssertEqual(s.gain, 500)
-        XCTAssertEqual(s.returnFraction, dec("0.125"))        // (2000-1600)/1600 over holdings with known cost
+        XCTAssertEqual(s.returnFraction, dec("0.25"))         // (2000-1600)/1600 over holdings with known cost
         XCTAssertEqual(s.holdings.map(\.name), ["Fund A", "Gold", "Gift"])
         XCTAssertEqual(s.holdings[0].returnFraction, dec("0.5")); XCTAssertEqual(s.holdings[1].returnFraction, dec("-0.1667"))
         XCTAssertNil(s.holdings[2].returnFraction)

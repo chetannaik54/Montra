@@ -122,7 +122,7 @@ enum NaturalLanguageParser {
             if !hasSymbol {
                 if charBefore == "-" || charBefore == "/" || charBefore == ":" { continue }
                 if after.hasPrefix("-") || after.hasPrefix("/") || after.hasPrefix(":") { continue }
-                if after.range(of: #"^\s?(st|nd|rd|th|%|am|pm|days?|weeks?|months?|years?|hours?|mins?)\b"#, options: .regularExpression) != nil { continue }
+                if after.range(of: #"^\s?(%|(st|nd|rd|th|am|pm|days?|weeks?|months?|years?|hours?|mins?)\b)"#, options: .regularExpression) != nil { continue }
                 if after.range(of: #"^\s?(\#(months.joined(separator: "|")))"#, options: .regularExpression) != nil { continue }
                 if before.range(of: #"(\#(months.joined(separator: "|")))\s*$"#, options: .regularExpression) != nil { continue }
             }
