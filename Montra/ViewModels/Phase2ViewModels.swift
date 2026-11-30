@@ -2,10 +2,10 @@ import Foundation
 import Observation
 import SwiftData
 
-private func fetchAccounts(_ store: MontraStore) -> [Account] {
+@MainActor private func fetchAccounts(_ store: MontraStore) -> [Account] {
     ((try? store.context.fetch(FetchDescriptor<Account>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []).filter { !$0.isArchived }
 }
-private func fetchCategories(_ store: MontraStore, kind: CategoryKind? = nil) -> [Category] {
+@MainActor private func fetchCategories(_ store: MontraStore, kind: CategoryKind? = nil) -> [Category] {
     let all = (try? store.context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
     return kind.map { k in all.filter { $0.kind == k } } ?? all
 }
