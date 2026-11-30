@@ -53,7 +53,7 @@ struct TransactionsView: View {
                               ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                     }
                 }
-                ToolbarItem(placement: .secondaryAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { showQuickAdd = true } label: { Label("Quick Add", systemImage: "sparkles") }
                         .disabled(vm.accounts.isEmpty).accessibilityIdentifier("quickAddButton")
                 }

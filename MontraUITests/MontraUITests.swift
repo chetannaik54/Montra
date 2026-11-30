@@ -125,4 +125,77 @@ final class MontraUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Dashboard"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["emptyAddAccountButton"].waitForExistence(timeout: 3))
     }
+
+    // MARK: Phase 2 / 3 workflows
+
+    /// Opens a row in the More tab, scrolling if it is below the fold.
+    private func openMore(_ id: String) {
+        tapTab("More")
+        let row = app.buttons[id]
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "missing \(id)")
+        var n = 0
+        while !row.isHittable && n < 6 { app.swipeUp(); n += 1 }
+        row.tap()
+    }
+
+    func testAddSavingsGoal() {
+        openMore("goalsLink")
+        app.buttons["addGoalButton"].tap()
+        let name = app.textFields["goalName"]; XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText("Trip")
+        let target = app.textFields["goalTarget"]; target.tap(); target.typeText("1000")
+        app.buttons["saveGoal"].tap()
+        XCTAssertTrue(element(containing: "Trip").waitForExistence(timeout: 3))
+    }
+
+    func testAddSubscription() {
+        openMore("subscriptionsLink")
+        app.buttons["addSubscriptionButton"].tap()
+        let name = app.textFields["subscriptionName"]; XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText("Netflix")
+        let amount = app.textFields["subscriptionAmount"]; amount.tap(); amount.typeText("15.99")
+        app.buttons["saveSubscription"].tap()
+        XCTAssertTrue(element(containing: "Netflix").waitForExistence(timeout: 3))
+    }
+
+    func testAddLoanCreatesSchedule() {
+        openMore("loansLink")
+        app.buttons["addLoanButton"].tap()
+        let name = app.textFields["loanName"]; XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap(); name.typeText("Car")
+        for (id, text) in [("loanPrincipal", "12000"), ("loanRate", "0"), ("loanMonths", "12")] {
+            let f = app.textFields[id]; f.tap(); f.typeText(text)
+        }
+        app.buttons["saveLoan"].tap()
+        let row = element(containing: "Car")
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        XCTAssertTrue(app.buttons["payEMI1"].waitForExistence(timeout: 3))
+    }
+
+    func testQuickAddCreatesTransaction() {
+        addAccount(name: "Main", balance: "500")
+        tapTab("Transactions")
+        app.buttons["quickAddButton"].tap()
+        let field = app.textFields["quickAddField"].exists ? app.textFields["quickAddField"] : app.textViews["quickAddField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap(); field.typeText("spent 12.50 on coffee at Starbucks")
+        XCTAssertTrue(element(containing: "Understood").waitForExistence(timeout: 3))
+        app.buttons["quickAddSave"].tap()
+        XCTAssertTrue(element(containing: "Starbucks").waitForExistence(timeout: 3))
+    }
+
+    func testInsightsAndForecastLoad() {
+        openMore("insightsLink")
+        XCTAssertTrue(element(containing: "Financial health score").waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        openMore("forecastLink")
+        XCTAssertTrue(element(containing: "Projected balance").waitForExistence(timeout: 5))
+    }
+
+    func testExportProducesShareableFile() {
+        openMore("exportLink")
+        app.buttons["createCSV"].tap()
+        XCTAssertTrue(app.buttons["shareExport"].waitForExistence(timeout: 5))
+    }
 }
