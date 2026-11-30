@@ -21,6 +21,9 @@ jobs:
           cat build/verify/summary.txt || true
           echo "--- errors"; cat build/verify/errors.txt || true
           echo "--- failed cases"; grep -E "failed" build/verify/cases.txt || true
+          echo "--- unit.log errors"; grep -E "error:|Testing failed|TEST FAILED|failed to|Unable to" build/verify/unit.log | sort -u | head -60 || true
+          echo "--- ui.log errors"; grep -E "error:|Testing failed|TEST FAILED|failed to|Unable to" build/verify/ui.log | sort -u | head -40 || true
+          echo "--- unit.log tail"; tail -40 build/verify/unit.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
