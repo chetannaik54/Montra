@@ -5,7 +5,7 @@ import SwiftData
 @MainActor
 @Observable
 final class SettingsViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     var currencyCode = "USD" {
         didSet {
             guard currencyCode != oldValue, !loading else { return }
@@ -20,7 +20,7 @@ final class SettingsViewModel {
     var errorMessage: String?
     private var loading = false
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     func reload() {
         loading = true

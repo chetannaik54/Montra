@@ -7,7 +7,7 @@ final class BackupTests: XCTestCase {
     override func setUp() { BackupService.rounds = 1_000 }   // fast KDF for tests
     override func tearDown() { BackupService.rounds = 200_000 }
 
-    private func populated() throws -> DataStore {
+    private func populated() throws -> MontraStore {
         let store = try makeStore()
         let a = store.addAccount("Checking", opening: Decimal(string: "1500.55")!)
         let b = store.addAccount("Savings")

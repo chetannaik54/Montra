@@ -3,13 +3,13 @@ import SwiftData
 @testable import Montra
 
 @MainActor
-func makeStore() throws -> DataStore {
-    let store = DataStore(container: try StoreBootstrap.makeContainer(inMemory: true))
+func makeStore() throws -> MontraStore {
+    let store = MontraStore(container: try StoreBootstrap.makeContainer(inMemory: true))
     try store.bootstrap()
     return store
 }
 
-extension DataStore {
+extension MontraStore {
     @discardableResult
     func addAccount(_ name: String, opening: Decimal = 0) -> Account {
         let a = Account(name: name, type: .bank, openingBalance: opening, currencyCode: "USD")

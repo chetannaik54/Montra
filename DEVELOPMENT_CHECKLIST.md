@@ -9,7 +9,7 @@ Legend: [x] written · [v] verified on Xcode/simulator · [d] verified on physic
 > toolchain. Nothing is marked `[v]` or `[d]` yet. First action on a Mac: build, run tests, fix compile errors.
 
 ## Architecture rules
-- [x] Swift + SwiftUI only, MVVM (`@Observable` view models, `DataStore` persistence boundary)
+- [x] Swift + SwiftUI only, MVVM (`@Observable` view models, `MontraStore` persistence boundary)
 - [x] SwiftData local storage; Keychain for sensitive flags; Swift Charts; LocalAuthentication
 - [x] No backend / REST / cloud / registration / third-party SDKs (no network code exists)
 - [x] All money is `Decimal` (Double only for chart geometry)

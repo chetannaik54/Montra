@@ -33,7 +33,7 @@ enum ReportRange: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class ReportsViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     var range: ReportRange = .thisMonth
     var totals = PeriodTotals()
     var spending: [CategorySlice] = []
@@ -41,7 +41,7 @@ final class ReportsViewModel {
     var currencyCode = "USD"
     var errorMessage: String?
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     func reload(now: Date = Date()) {
         do {

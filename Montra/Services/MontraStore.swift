@@ -6,7 +6,7 @@ import SwiftData
 /// `changeToken` lets views refresh their view models.
 @MainActor
 @Observable
-final class DataStore {
+final class MontraStore {
     let container: ModelContainer
     private(set) var changeToken = 0
 

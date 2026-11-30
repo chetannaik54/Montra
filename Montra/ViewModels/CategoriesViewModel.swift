@@ -5,11 +5,11 @@ import SwiftData
 @MainActor
 @Observable
 final class CategoriesViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     var categories: [Category] = []
     var errorMessage: String?
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     func reload() {
         do {
@@ -28,7 +28,7 @@ final class CategoriesViewModel {
 @MainActor
 @Observable
 final class CategoryFormViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     let editing: Category?
     var name = ""
     var kind: CategoryKind = .expense
@@ -38,7 +38,7 @@ final class CategoryFormViewModel {
     var newSubcategory = ""
     var errorMessage: String?
 
-    init(store: DataStore, editing: Category? = nil, kind: CategoryKind = .expense) {
+    init(store: MontraStore, editing: Category? = nil, kind: CategoryKind = .expense) {
         self.store = store
         self.editing = editing
         self.kind = kind

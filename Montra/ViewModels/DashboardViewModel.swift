@@ -5,7 +5,7 @@ import SwiftData
 @MainActor
 @Observable
 final class DashboardViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     var accountRows: [AccountRow] = []
     var netBalance: Decimal = 0
     var monthTotals = PeriodTotals()
@@ -15,7 +15,7 @@ final class DashboardViewModel {
     var currencyCode = "USD"
     var errorMessage: String?
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     func reload(now: Date = Date()) {
         do {

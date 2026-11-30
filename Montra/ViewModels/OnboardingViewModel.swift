@@ -6,13 +6,13 @@ import Observation
 final class OnboardingViewModel {
     enum Step: Int, CaseIterable { case welcome, currency, security, account }
 
-    private let store: DataStore
+    private let store: MontraStore
     private(set) var step: Step = .welcome
     var currencyCode: String
     var accountForm: AccountFormViewModel
     var errorMessage: String?
 
-    init(store: DataStore) {
+    init(store: MontraStore) {
         self.store = store
         self.currencyCode = store.currencyCode
         self.accountForm = AccountFormViewModel(store: store)

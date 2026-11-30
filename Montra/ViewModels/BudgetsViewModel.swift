@@ -5,12 +5,12 @@ import SwiftData
 @MainActor
 @Observable
 final class BudgetsViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     var rows: [BudgetRow] = []
     var currencyCode = "USD"
     var errorMessage: String?
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     func reload(now: Date = Date()) {
         do {
@@ -30,7 +30,7 @@ final class BudgetsViewModel {
 @MainActor
 @Observable
 final class BudgetFormViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     let editing: Budget?
     var amountText = ""
     var period: BudgetPeriod = .monthly
@@ -39,7 +39,7 @@ final class BudgetFormViewModel {
     var errorMessage: String?
     private(set) var categories: [Category] = []
 
-    init(store: DataStore, editing: Budget? = nil) {
+    init(store: MontraStore, editing: Budget? = nil) {
         self.store = store
         self.editing = editing
         categories = ((try? store.context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []).filter { $0.kind == .expense }

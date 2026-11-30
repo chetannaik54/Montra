@@ -11,7 +11,7 @@ struct DaySection: Identifiable {
 @MainActor
 @Observable
 final class TransactionsViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     private var all: [Transaction] = []
     var searchText = ""
     var kindFilter: TransactionKind?
@@ -20,7 +20,7 @@ final class TransactionsViewModel {
     var currencyCode = "USD"
     var errorMessage: String?
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     func reload() {
         do {
@@ -58,7 +58,7 @@ final class TransactionsViewModel {
 @MainActor
 @Observable
 final class TransactionFormViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     let editing: Transaction?
 
     var kind: TransactionKind = .expense { didSet { if kind != oldValue { kindChanged() } } }
@@ -75,7 +75,7 @@ final class TransactionFormViewModel {
     private(set) var accounts: [Account] = []
     private(set) var categories: [Category] = []
 
-    init(store: DataStore, editing: Transaction? = nil, defaultAccountID: UUID? = nil) {
+    init(store: MontraStore, editing: Transaction? = nil, defaultAccountID: UUID? = nil) {
         self.store = store
         self.editing = editing
         accounts = (try? store.context.fetch(FetchDescriptor<Account>(sortBy: [SortDescriptor(\.sortOrder)])))?.filter { !$0.isArchived || $0.id == editing?.account?.id } ?? []

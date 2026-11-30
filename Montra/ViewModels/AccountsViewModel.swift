@@ -5,12 +5,12 @@ import SwiftData
 @MainActor
 @Observable
 final class AccountsViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     var rows: [AccountRow] = []
     var currencyCode = "USD"
     var errorMessage: String?
 
-    init(store: DataStore) { self.store = store }
+    init(store: MontraStore) { self.store = store }
 
     var total: Decimal { rows.filter { !$0.account.isArchived && $0.account.includeInNetWorth }.reduce(0) { $0 + $1.balance } }
 
@@ -37,7 +37,7 @@ final class AccountsViewModel {
 @MainActor
 @Observable
 final class AccountFormViewModel {
-    private let store: DataStore
+    private let store: MontraStore
     let editing: Account?
     var name = ""
     var type: AccountType = .bank
@@ -46,7 +46,7 @@ final class AccountFormViewModel {
     var includeInNetWorth = true
     var errorMessage: String?
 
-    init(store: DataStore, editing: Account? = nil) {
+    init(store: MontraStore, editing: Account? = nil) {
         self.store = store
         self.editing = editing
         if let a = editing {

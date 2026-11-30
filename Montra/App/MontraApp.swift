@@ -4,11 +4,11 @@ import SwiftData
 @MainActor
 @Observable
 final class AppEnvironment {
-    let store: DataStore
+    let store: MontraStore
     let lock: AppLockService
     private(set) var needsOnboarding: Bool
 
-    init(store: DataStore, lock: AppLockService) {
+    init(store: MontraStore, lock: AppLockService) {
         self.store = store
         self.lock = lock
         self.needsOnboarding = !store.settings().hasCompletedOnboarding
@@ -38,7 +38,7 @@ enum AppBootstrap {
         #endif
         do {
             let container = try StoreBootstrap.makeContainer(inMemory: uiTesting)
-            let store = DataStore(container: container)
+            let store = MontraStore(container: container)
             let settings = try store.bootstrap()
             #if DEBUG
             // UI tests skip onboarding unless they ask for it with -ShowOnboarding.
