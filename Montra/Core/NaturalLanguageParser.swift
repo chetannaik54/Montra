@@ -40,12 +40,12 @@ enum NaturalLanguageParser {
     private static let expenseWords = ["spent", "paid", "bought", "purchased", "cost", "pay", "charged", "spend"]
 
     private static let expenseSynonyms: [(String, [String])] = [
-        ("Food & Dining", ["coffee", "lunch", "dinner", "breakfast", "restaurant", "groceries", "grocery", "snack", "pizza", "burger", "meal", "cafe"]),
-        ("Transport", ["uber", "taxi", "cab", "fuel", "petrol", "gas", "bus", "metro", "train", "parking", "toll"]),
+        ("Food & Dining", ["coffee", "lunch", "dinner", "breakfast", "restaurant", "groceries", "grocery", "snack", "pizza", "burger", "meal", "cafe", "swiggy", "zomato", "blinkit", "bigbasket", "dominos"]),
+        ("Transport", ["uber", "taxi", "cab", "fuel", "petrol", "gas", "bus", "metro", "train", "parking", "toll", "ola", "rapido", "irctc", "fastag"]),
         ("Housing", ["rent", "electricity", "water bill", "maintenance", "mortgage"]),
-        ("Shopping", ["shopping", "clothes", "shoes", "amazon", "mall"]),
+        ("Shopping", ["shopping", "clothes", "shoes", "amazon", "flipkart", "myntra", "mall"]),
         ("Health", ["doctor", "pharmacy", "medicine", "hospital", "dentist", "gym"]),
-        ("Entertainment", ["movie", "netflix", "spotify", "concert", "game", "games"]),
+        ("Entertainment", ["movie", "netflix", "spotify", "concert", "game", "games", "hotstar", "prime video"]),
         ("Education", ["tuition", "course", "books", "school", "college"]),
         ("Travel", ["flight", "hotel", "trip", "vacation", "airbnb"]),
         ("Bills", ["bill", "internet", "phone", "recharge", "insurance"])

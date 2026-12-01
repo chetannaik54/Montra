@@ -104,15 +104,17 @@ enum BankSMSParser {
 
     private static func extractMerchant(_ raw: String, kind: TransactionKind) -> String {
         if let handle = firstGroup(#"\bVPA\s+([\w.\-]+)@\w+"#, in: raw) { return clean(handle) }
-        let lead = kind == .income ? "from|by" : "at|to|towards|info[:\\-]?"
-        let p = "\\b(?:\(lead))\\s+([A-Za-z0-9][A-Za-z0-9 &'._\\-/]{1,40}?)(?=\\s+(?:on|via|ref|upi|avl|bal|using|from|dt|dated|date|is|if|call|not|thru|through)\\b|[.,;(]|\\s*$)"
-        guard let r = regex(p) else { return "" }
+        let leads = kind == .income ? ["from", "by"] : ["at|to|towards", "info[:\\-]?"]
         let ns = raw as NSString
-        for m in r.matches(in: raw, range: NSRange(location: 0, length: ns.length)) {
-            let cand = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
-            if cand.range(of: badMerchantStart, options: [.regularExpression, .caseInsensitive]) != nil { continue }
-            let cleaned = clean(cand)
-            if !cleaned.isEmpty { return cleaned }
+        for lead in leads {
+            let p = "\\b(?:\(lead))\\s+([A-Za-z0-9][A-Za-z0-9 &'._\\-/]{1,40}?)(?=\\s+(?:on|via|ref|upi|avl|bal|using|from|dt|dated|date|is|if|call|not|thru|through)\\b|[.,;(]|\\s*$)"
+            guard let r = regex(p) else { continue }
+            for m in r.matches(in: raw, range: NSRange(location: 0, length: ns.length)) {
+                let cand = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+                if cand.range(of: badMerchantStart, options: [.regularExpression, .caseInsensitive]) != nil { continue }
+                let cleaned = clean(cand)
+                if !cleaned.isEmpty { return cleaned }
+            }
         }
         return ""
     }

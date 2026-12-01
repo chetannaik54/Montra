@@ -198,4 +198,20 @@ final class MontraUITests: XCTestCase {
         app.buttons["createCSV"].tap()
         XCTAssertTrue(app.buttons["shareExport"].waitForExistence(timeout: 5))
     }
+
+    func testSMSImportPasteReviewAndSave() {
+        addAccount(name: "Main", balance: "500")
+        openMore("smsImportLink")
+        let field = app.textFields["smsPasteField"].exists ? app.textFields["smsPasteField"] : app.textViews["smsPasteField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap(); field.typeText("Sent Rs.500.00 From HDFC Bank A/C *1234 To SWIGGY On 01/12/25 Ref 534012345678")
+        app.buttons["smsImportButton"].tap()
+        XCTAssertTrue(element(containing: "Needs review").waitForExistence(timeout: 3))     // no account has digits 1234
+        element(containing: "Swiggy").tap()
+        XCTAssertTrue(app.buttons["reviewSave"].waitForExistence(timeout: 3))
+        app.buttons["reviewSave"].tap()
+        XCTAssertTrue(element(containing: "Imported so far").waitForExistence(timeout: 3))
+        tapTab("Transactions")
+        XCTAssertTrue(element(containing: "Swiggy").waitForExistence(timeout: 3))
+    }
 }
