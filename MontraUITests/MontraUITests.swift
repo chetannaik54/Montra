@@ -71,8 +71,7 @@ final class MontraUITests: XCTestCase {
     }
 
     func testCreateCategory() {
-        tapTab("More")
-        app.buttons["categoriesLink"].tap()
+        openMore("categoriesLink")
         app.buttons["addCategoryButton"].tap()
         let name = app.textFields["categoryNameField"]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
@@ -82,8 +81,7 @@ final class MontraUITests: XCTestCase {
     }
 
     func testSettingsShowsSecurityAndBackup() {
-        tapTab("More")
-        app.buttons["settingsLink"].tap()
+        openMore("settingsLink")
         XCTAssertTrue(app.buttons["createBackupButton"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["restoreBackupButton"].exists)
         XCTAssertTrue(app.switches["appLockToggle"].exists)

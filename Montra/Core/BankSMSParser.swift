@@ -82,9 +82,10 @@ enum BankSMSParser {
         let ns = raw as NSString
         if let r = regex(#"(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)"#) {
             for m in r.matches(in: raw, range: NSRange(location: 0, length: ns.length)) {
-                let start = max(0, m.range.location - 22)
+                let start = max(0, m.range.location - 40)
                 let before = ns.substring(with: NSRange(location: start, length: m.range.location - start)).lowercased()
-                if before.range(of: #"avl|available|bal|limit|lmt|outstanding|total due|min"#, options: .regularExpression) != nil { continue }
+                // skip balances / limits / dues: keyword directly before the amount (no digits or full stop in between)
+                if before.range(of: #"(?:avl|available|bal(?:ance)?|limit|lmt|outstanding|total due|min(?:imum)? due)[^.\d]{0,12}$"#, options: .regularExpression) != nil { continue }
                 if let v = decimal(ns.substring(with: m.range(at: 1))), v > 0 { return v }
             }
         }
@@ -100,7 +101,7 @@ enum BankSMSParser {
         return String(digits.suffix(4))
     }
 
-    private static let badMerchantStart = #"^(your|a/c|ac|acct|account|card|vpa|the|my|upi|rs|inr|xx|x+|bank|a\b)"#
+    private static let badMerchantStart = #"^(?:your|a/c|ac|acct|account|card|vpa|the|my|upi|rs|inr|xx+|bank)(?![a-z])"#
 
     private static func extractMerchant(_ raw: String, kind: TransactionKind) -> String {
         if let handle = firstGroup(#"\bVPA\s+([\w.\-]+)@\w+"#, in: raw) { return clean(handle) }

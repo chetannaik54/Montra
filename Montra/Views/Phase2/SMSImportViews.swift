@@ -4,6 +4,7 @@ struct SMSImportView: View {
     let env: AppEnvironment
     @State private var vm: SMSImportViewModel
     @State private var reviewing: SMSImport?
+    @FocusState private var pasteFocused: Bool
     @Environment(\.openURL) private var openURL
 
     init(env: AppEnvironment) { self.env = env; _vm = State(initialValue: SMSImportViewModel(store: env.store)) }
@@ -39,13 +40,13 @@ struct SMSImportView: View {
 
             Section {
                 TextField("Paste a bank SMS here", text: $vm.pasteText, axis: .vertical)
-                    .lineLimit(3...6).accessibilityIdentifier("smsPasteField")
+                    .lineLimit(3...6).focused($pasteFocused).accessibilityIdentifier("smsPasteField")
                 HStack {
                     PasteButton(payloadType: String.self) { strings in
                         if let s = strings.first { vm.pasteText = s }
                     }
                     Spacer()
-                    Button("Import") { vm.importPasted() }
+                    Button("Import") { pasteFocused = false; vm.importPasted() }
                         .buttonStyle(.borderedProminent)
                         .disabled(vm.pasteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("smsImportButton")
