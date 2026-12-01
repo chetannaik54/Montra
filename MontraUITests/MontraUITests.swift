@@ -130,9 +130,10 @@ final class MontraUITests: XCTestCase {
     private func openMore(_ id: String) {
         tapTab("More")
         let row = app.buttons[id]
-        XCTAssertTrue(row.waitForExistence(timeout: 3), "missing \(id)")
         var n = 0
-        while !row.isHittable && n < 6 { app.swipeUp(); n += 1 }
+        // Lazy lists don't render off-screen rows, so scroll first and only then look for the row.
+        while (!row.exists || !row.isHittable) && n < 8 { app.swipeUp(); n += 1 }
+        XCTAssertTrue(row.exists, "missing \(id)")
         row.tap()
     }
 
