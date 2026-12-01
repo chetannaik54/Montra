@@ -57,6 +57,10 @@ Launch, onboarding, dashboard, entry flows, Face ID, airplane mode, backup & res
 | 2 | Recurring, subscriptions, EMI/loans, credit cards, goals, net worth, reminders, CSV/PDF export, backup v2 | ✅ | ⏳ |
 | 3 | Spending analysis, natural-language entry, cash-flow forecast, investments, financial health | ✅ | ⏳ |
 
+## 7a. SMS import (added later) — automated ✅, real Shortcuts automation ⏳
+CI run `46561853794` (commit `60ada0c`): build OK; 158 unit tests (157 pass, 1 skipped) and 16 UI tests pass. SMS-specific coverage: parser against HDFC/SBI/ICICI/UPI/credit samples and rejection of OTP/promo/failed/due messages; import service (auto-import, review, approve, dismiss, duplicates, ambiguous/archived accounts, payee memory, auto-import off); outbox; App Intent invoked directly; backup round trip; UI paste → review → save.
+**Not verified:** a real Shortcuts automation on an iPhone; whether iOS runs it while the phone is locked; behaviour of real bank SMS formats beyond the samples (formats vary by bank and change); sender-ID filtering is configured by the user in Shortcuts, not by Montra.
+
 ## 8. Known defects, gaps and honest limitations
 1. **No device validation** (see §6). Phase 1 acceptance (“tested on iPhone 15, airplane mode, Face ID, upgrade”) is **not** satisfied.
 2. **“On-device AI”** is deterministic rules and statistics (regex/date parsing, medians, linear scoring). Apple Intelligence / Foundation Models are **not** used; they could not be built or tested here.

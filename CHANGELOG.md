@@ -4,6 +4,17 @@ All notable changes to Montra. Format: [Keep a Changelog](https://keepachangelog
 
 ## [Unreleased]
 
+### SMS Import (Shortcuts + App Intent)
+- `Import Bank SMS` App Intent for the Shortcuts app ("When I get a message from <bank>" automation) plus a Siri/App Shortcuts phrase.
+  iOS gives no app access to the Messages inbox; the automation hands each SMS to Montra on-device.
+- `BankSMSParser`: Indian bank/UPI/card alerts (amount, debit/credit, last digits, merchant, date, balance, reference); rejects
+  OTPs, promotions, failed/pending transactions, due reminders; never mistakes a balance or limit for the amount.
+- Account matching by last 3–4 digits (new field on accounts); ambiguous or unknown accounts go to a review inbox.
+- Duplicate protection (message fingerprint + look-alike check against existing transactions); raw SMS text is erased once resolved.
+- Category from the payee's previous transactions, then keyword matching. Auto-import toggle. Paste-to-import screen and setup guide.
+- Locked-phone outbox: messages arriving while the file-protected database is unavailable are held and imported on next open.
+- Backup now includes account digits and the import ledger.
+
 ### Phase 3 — Financial Intelligence (on-device, rule/statistics based)
 - Spending analysis (month-over-month category change, unusual expenses, top payees, recurring-bill detection).
 - Natural-language Quick Add ("spent 12.50 on coffee at Starbucks yesterday"), validated through the normal form path.

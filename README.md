@@ -19,6 +19,9 @@ Set your Team under *Signing & Capabilities* to run on a device. Test with ⌘U.
 UI tests launch with `-UITesting` (in-memory store, lock disabled).
 See `DEVELOPMENT_CHECKLIST.md` and `CHANGELOG.md`.
 
+## SMS import
+iOS apps cannot read Messages. Montra ships an **Import Bank SMS** App Intent: in Shortcuts create a *Message* automation for your bank's sender, run **Import Bank SMS** with the message text, and enter each account's last digits in Montra. Setup steps are in the app under More → SMS Import.
+
 ## Verification
 ```bash
 ./scripts/verify.sh      # xcodegen + build + unit & UI tests; logs in build/verify/

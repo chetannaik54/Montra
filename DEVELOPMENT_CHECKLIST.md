@@ -42,6 +42,12 @@ Latest evidence: CI run 46517269658 — build OK, 128 unit tests (127 pass, 1 sk
 | Investment tracking | [s] |
 | Financial health score & insights | [s] |
 
+## SMS import
+| Item | Status |
+|---|---|
+| Parser, import service, dedup, review inbox, outbox, App Intent (invoked in tests) | [s] |
+| Real Shortcuts automation on iPhone; locked-phone behaviour; real bank SMS variety | [ ] device |
+
 ## Still required before calling this finished
 1. [ ] iPhone 15 pass: Face ID, airplane mode, backup→reinstall→restore, VoiceOver, AX5 Dynamic Type, dark mode, notification delivery, upgrade over old build
 2. [ ] On-disk store tests (restart, snapshots, recovery screen); forced-failure restore rollback test
