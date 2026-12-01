@@ -82,6 +82,12 @@ struct AccountFormView: View {
                             .accessibilityIdentifier("accountBalanceField")
                     }
                     Toggle("Include in net balance", isOn: $vm.includeInNetWorth)
+                    HStack {
+                        Text("Last digits")
+                        TextField("e.g. 1234 (for SMS import)", text: $vm.last4)
+                            .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("accountLast4Field")
+                    }
                 } footer: {
                     Text("Currency: \(vm.currencyCode). Balances are calculated from the opening balance plus all transactions.")
                 }

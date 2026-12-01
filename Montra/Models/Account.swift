@@ -14,6 +14,8 @@ final class Account {
     var includeInNetWorth: Bool
     var sortOrder: Int
     var createdAt: Date
+    /// Last 3–4 digits of the bank account / card number, used to match imported SMS alerts.
+    var last4: String = ""
 
     // Deleting an account removes its own transactions. Incoming transfers from
     // other accounts are removed by AccountService (a transfer without a

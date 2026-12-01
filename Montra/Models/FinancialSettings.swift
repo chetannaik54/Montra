@@ -7,6 +7,8 @@ final class FinancialSettings {
     var currencyCode: String
     var defaultsSeeded: Bool
     var hasCompletedOnboarding: Bool = false
+    /// Save confident SMS imports immediately instead of sending them to the review inbox.
+    var autoImportSMS: Bool = true
     var dataVersion: Int
     var lastBackupDate: Date?
     var lastIntegrityCheck: Date?

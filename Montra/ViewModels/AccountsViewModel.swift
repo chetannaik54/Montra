@@ -44,6 +44,7 @@ final class AccountFormViewModel {
     var balanceText = ""
     var colorHex = "#0A84FF"
     var includeInNetWorth = true
+    var last4 = ""
     var errorMessage: String?
 
     init(store: MontraStore, editing: Account? = nil) {
@@ -52,6 +53,7 @@ final class AccountFormViewModel {
         if let a = editing {
             name = a.name; type = a.type; colorHex = a.colorHex
             includeInNetWorth = a.includeInNetWorth
+            last4 = a.last4
             balanceText = Money.editableString(a.openingBalance)
         }
     }
@@ -62,6 +64,10 @@ final class AccountFormViewModel {
     func save() -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { errorMessage = ValidationError.emptyName.localizedDescription; return false }
+        let digits = last4.trimmingCharacters(in: .whitespaces)
+        guard digits.isEmpty || (digits.count >= 3 && digits.count <= 4 && digits.allSatisfy(\.isNumber)) else {
+            errorMessage = "Last digits must be 3 or 4 numbers (used to match bank SMS)."; return false
+        }
         let opening: Decimal
         if balanceText.trimmingCharacters(in: .whitespaces).isEmpty {
             opening = 0
@@ -79,7 +85,7 @@ final class AccountFormViewModel {
             }
             if let a = editing {
                 a.name = trimmed; a.type = type; a.openingBalance = opening
-                a.colorHex = colorHex; a.includeInNetWorth = includeInNetWorth
+                a.colorHex = colorHex; a.includeInNetWorth = includeInNetWorth; a.last4 = digits
                 if a.iconName == a.type.defaultIcon || AccountType.allCases.map(\.defaultIcon).contains(a.iconName) {
                     a.iconName = type.defaultIcon
                 }
@@ -87,6 +93,7 @@ final class AccountFormViewModel {
                 let account = Account(name: trimmed, type: type, openingBalance: opening,
                                       currencyCode: store.currencyCode, colorHex: colorHex,
                                       includeInNetWorth: includeInNetWorth, sortOrder: existing.count)
+                account.last4 = digits
                 store.context.insert(account)
             }
             try store.save()

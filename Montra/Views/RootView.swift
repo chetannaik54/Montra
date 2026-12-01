@@ -80,11 +80,15 @@ struct LockView: View {
 
 struct MoreView: View {
     let env: AppEnvironment
+    @State private var pendingSMS = 0
     var body: some View {
         NavigationStack {
             List {
                 NavigationLink { AccountsView(env: env) } label: { Label("Accounts", systemImage: "creditcard.fill") }
                     .accessibilityIdentifier("accountsLink")
+                NavigationLink { SMSImportView(env: env) } label: { Label("SMS Import", systemImage: "message.badge.fill") }
+                    .badge(pendingSMS)
+                    .accessibilityIdentifier("smsImportLink")
                 Section("Plan & Track") {
                     NavigationLink { RecurringView(env: env) } label: { Label("Recurring", systemImage: "repeat") }.accessibilityIdentifier("recurringLink")
                     NavigationLink { SubscriptionsView(env: env) } label: { Label("Subscriptions", systemImage: "arrow.triangle.2.circlepath") }.accessibilityIdentifier("subscriptionsLink")
@@ -107,6 +111,7 @@ struct MoreView: View {
                 }
             }
             .navigationTitle("More")
+            .task(id: env.store.changeToken) { pendingSMS = SMSImportService.pendingCount(context: env.store.context) }
         }
     }
 }

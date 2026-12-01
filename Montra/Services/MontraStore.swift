@@ -65,6 +65,7 @@ final class MontraStore {
         try context.deleteAll(SavingsGoal.self)
         try context.deleteAll(Asset.self)
         try context.deleteAll(Liability.self)
+        try context.deleteAll(SMSImport.self)
         try context.deleteAll(Account.self)
         try context.deleteAll(FinancialSettings.self)
         try context.save()

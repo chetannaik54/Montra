@@ -11,7 +11,7 @@ enum MontraSchemaV1: VersionedSchema {
         [Transaction.self, Account.self, Category.self, Subcategory.self, Budget.self,
          RecurringTransaction.self, Subscription.self, Loan.self, EMI.self,
          CreditCard.self, SavingsGoal.self, Asset.self, Liability.self,
-         FinancialSettings.self]
+         FinancialSettings.self, SMSImport.self]
     }
 }
 

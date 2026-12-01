@@ -168,6 +168,13 @@ enum NaturalLanguageParser {
         return words.contains { prefix.hasSuffix($0) && (prefix.count == $0.count || !(prefix.dropLast($0.count).last?.isLetter ?? false)) }
     }
 
+    /// Best category (and subcategory) for free text such as a merchant name.
+    static func suggestCategory(for text: String, kind: TransactionKind, categories: [CategoryRef]) -> (category: UUID?, subcategory: UUID?) {
+        let pool = categories.filter { $0.kind.transactionKind == kind }
+        let r = matchCategory(text.lowercased(), pool: pool, income: kind == .income)
+        return (r.0, r.1)
+    }
+
     private static func matchCategory(_ lower: String, pool: [CategoryRef], income: Bool) -> (UUID?, UUID?) {
         // 1. subcategory names, 2. category names
         for c in pool { for s in c.subcategories where firstRange(of: s.name.lowercased(), in: lower) != nil { return (c.id, s.id) } }

@@ -23,6 +23,7 @@ struct BackupPayload: Codable {
     var savingsGoals: [SavingsGoalDTO]? = nil
     var assets: [AssetDTO]? = nil
     var liabilities: [LiabilityDTO]? = nil
+    var smsImports: [SMSImportDTO]? = nil
 }
 
 struct RecurringDTO: Codable {
@@ -65,6 +66,13 @@ struct AccountDTO: Codable {
     var id: UUID; var name: String; var typeRaw: String; var openingBalance: String
     var currencyCode: String; var colorHex: String; var iconName: String
     var isArchived: Bool; var includeInNetWorth: Bool; var sortOrder: Int; var createdAt: Date
+    var last4: String? = nil
+}
+
+struct SMSImportDTO: Codable {
+    var id: UUID; var fingerprint: String; var statusRaw: String; var rawText: String; var receivedAt: Date
+    var kindRaw: String; var amount: String; var date: Date; var merchant: String; var accountHint: String; var reason: String
+    var suggestedAccountID: UUID?; var suggestedCategoryID: UUID?; var suggestedSubcategoryID: UUID?; var transactionID: UUID?
 }
 struct SubcategoryDTO: Codable { var id: UUID; var name: String; var sortOrder: Int }
 struct CategoryDTO: Codable {
@@ -121,7 +129,7 @@ enum BackupService {
                 AccountDTO(id: $0.id, name: $0.name, typeRaw: $0.typeRaw, openingBalance: Money.canonicalString($0.openingBalance),
                            currencyCode: $0.currencyCode, colorHex: $0.colorHex, iconName: $0.iconName,
                            isArchived: $0.isArchived, includeInNetWorth: $0.includeInNetWorth,
-                           sortOrder: $0.sortOrder, createdAt: $0.createdAt)
+                           sortOrder: $0.sortOrder, createdAt: $0.createdAt, last4: $0.last4)
             },
             categories: categories.map { c in
                 CategoryDTO(id: c.id, name: c.name, kindRaw: c.kindRaw, iconName: c.iconName, colorHex: c.colorHex,
@@ -183,6 +191,13 @@ enum BackupService {
             LiabilityDTO(id: $0.id, name: $0.name, typeRaw: $0.typeRaw, outstandingAmount: Money.canonicalString($0.outstandingAmount),
                          annualInterestRate: Money.canonicalString($0.annualInterestRate), notes: $0.notes)
         }
+        payload.smsImports = try context.fetch(FetchDescriptor<SMSImport>()).map {
+            SMSImportDTO(id: $0.id, fingerprint: $0.fingerprint, statusRaw: $0.statusRaw, rawText: $0.rawText, receivedAt: $0.receivedAt,
+                         kindRaw: $0.kindRaw, amount: Money.canonicalString($0.amount), date: $0.date, merchant: $0.merchant,
+                         accountHint: $0.accountHint, reason: $0.reason, suggestedAccountID: $0.suggestedAccountID,
+                         suggestedCategoryID: $0.suggestedCategoryID, suggestedSubcategoryID: $0.suggestedSubcategoryID,
+                         transactionID: $0.transactionID)
+        }
         return payload
     }
 
@@ -243,6 +258,7 @@ enum BackupService {
             try context.deleteAll(SavingsGoal.self)
             try context.deleteAll(Asset.self)
             try context.deleteAll(Liability.self)
+            try context.deleteAll(SMSImport.self)
             try context.deleteAll(Budget.self)
             try context.deleteAll(Subcategory.self)
             try context.deleteAll(Category.self)
@@ -255,6 +271,7 @@ enum BackupService {
                                 currencyCode: dto.currencyCode, colorHex: dto.colorHex, iconName: dto.iconName,
                                 includeInNetWorth: dto.includeInNetWorth, sortOrder: dto.sortOrder)
                 a.isArchived = dto.isArchived
+                a.last4 = dto.last4 ?? ""
                 a.createdAt = dto.createdAt
                 context.insert(a)
                 accounts[dto.id] = a
@@ -344,6 +361,15 @@ enum BackupService {
                 a.purchaseDate = dto.purchaseDate; a.updatedAt = dto.updatedAt
                 context.insert(a)
             }
+            for dto in payload.smsImports ?? [] {
+                let i = SMSImport(id: dto.id, fingerprint: dto.fingerprint, status: SMSImport.Status(rawValue: dto.statusRaw) ?? .dismissed,
+                                  rawText: dto.rawText, receivedAt: dto.receivedAt, kind: TransactionKind(rawValue: dto.kindRaw) ?? .expense,
+                                  amount: Money.fromCanonical(dto.amount) ?? 0, date: dto.date, merchant: dto.merchant,
+                                  accountHint: dto.accountHint, reason: dto.reason)
+                i.suggestedAccountID = dto.suggestedAccountID; i.suggestedCategoryID = dto.suggestedCategoryID
+                i.suggestedSubcategoryID = dto.suggestedSubcategoryID; i.transactionID = dto.transactionID
+                context.insert(i)
+            }
             for dto in payload.liabilities ?? [] {
                 context.insert(Liability(id: dto.id, name: dto.name, typeRaw: dto.typeRaw,
                                          outstandingAmount: Money.fromCanonical(dto.outstandingAmount) ?? 0,
@@ -401,6 +427,11 @@ enum BackupService {
             if let s = t.subcategoryID, subToCategory[s] == nil || subToCategory[s] != t.categoryID {
                 throw BackupError.invalidData("a transaction has a mismatched subcategory")
             }
+        }
+        try unique((p.smsImports ?? []).map(\.id), "sms import")
+        guard Set((p.smsImports ?? []).map(\.fingerprint)).count == (p.smsImports ?? []).count else { throw BackupError.invalidData("duplicate sms fingerprints") }
+        for i in p.smsImports ?? [] where Money.fromCanonical(i.amount) == nil || SMSImport.Status(rawValue: i.statusRaw) == nil {
+            throw BackupError.invalidData("an SMS import record is invalid")
         }
         let recurringIDs = Set((p.recurring ?? []).map(\.id))
         try unique(Array(recurringIDs), "recurring")

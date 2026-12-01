@@ -23,6 +23,7 @@ final class AppEnvironment {
     /// Posts due recurring transactions (catch-up after the app was closed).
     func runScheduledWork() {
         if let n = try? RecurringService.processDue(context: store.context), n > 0 { try? store.save() }
+        if SMSOutbox.drain(store: store) > 0 { try? store.save() }
     }
 
     func refreshReminders() async { await ReminderService().refresh(store: store) }
@@ -44,9 +45,8 @@ enum AppBootstrap {
         let uiTesting = false
         #endif
         do {
-            let container = try StoreBootstrap.makeContainer(inMemory: uiTesting)
-            let store = MontraStore(container: container)
-            let settings = try store.bootstrap()
+            let store = try MontraRuntime.store()
+            let settings = store.settings()
             #if DEBUG
             // UI tests skip onboarding unless they ask for it with -ShowOnboarding.
             if uiTesting && !args.contains("-ShowOnboarding") { settings.hasCompletedOnboarding = true; try store.save() }
@@ -55,6 +55,7 @@ enum AppBootstrap {
                 _ = try? IntegrityService.repair(context: store.context)
             }
             _ = try? RecurringService.processDue(context: store.context)
+            SMSOutbox.drain(store: store)
             let lock = AppLockService(store: uiTesting ? InMemorySecureStore() : KeychainService(), forceDisabled: uiTesting)
             return .ready(AppEnvironment(store: store, lock: lock))
         } catch {
